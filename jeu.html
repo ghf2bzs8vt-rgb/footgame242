@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FOOT GAME 242</title>
+<meta name="theme-color" content="#07130C">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap">
+<style>
+:root{
+  --bg:#07130C; --surf:#0E2216; --surf2:#143120; --line:#1F4430;
+  --fg:#F2F6EE; --mut:#9DB5A4; --green:#00A94F; --yel:#FFD93B; --red:#E5322D; --ink:#07130C;
+  --display:'Barlow Condensed','Arial Narrow',Impact,sans-serif;
+  --body:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative}
+main{padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 110px max(16px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.02em;line-height:1}
+h2{font-size:1.5rem;margin:22px 0 10px}
+.logo{font-family:var(--display);font-weight:800;font-size:2rem;letter-spacing:.02em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.logo b{background:var(--yel);color:var(--ink);padding:0 8px;border-radius:6px;transform:skewX(-8deg);display:inline-block}
+.slogan{color:var(--yel);font-family:var(--display);font-weight:700;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+.note{background:var(--surf);border:1px dashed var(--line);color:var(--mut);padding:8px 12px;border-radius:10px;font-size:.85rem;margin-top:14px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;display:block;width:100%;text-align:left}
+.list{display:flex;flex-direction:column;gap:10px}
+.lg{color:var(--mut);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.teams{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.team{font-family:var(--display);font-weight:700;font-size:1.35rem;text-transform:uppercase;min-width:0;overflow-wrap:anywhere;flex:1}
+.team.r{text-align:right}
+.vs{color:var(--mut);font-size:.9rem;white-space:nowrap}
+.pill{display:inline-block;background:var(--surf2);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:.8rem;margin-top:8px}
+.pill.ok{background:var(--green);border-color:var(--green);color:var(--ink);font-weight:600}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.rank{font-family:var(--display);font-weight:800;font-size:1.6rem;width:34px;text-align:center}
+.r1{color:var(--yel)}.r2{color:#D6DEE0}.r3{color:#E39B5B}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;overflow-wrap:anywhere}
+.pts{font-family:var(--display);font-weight:800;font-size:1.5rem;color:var(--yel)}
+.pts small{font-size:.8rem;color:var(--mut);font-weight:600}
+.me{outline:2px solid var(--green)}
+.btn{background:var(--yel);color:var(--ink);font-family:var(--display);font-weight:800;font-size:1.4rem;text-transform:uppercase;letter-spacing:.03em;border-radius:14px;padding:14px 18px;width:100%;margin-top:18px}
+.btn.alt{background:var(--surf2);color:var(--fg);font-size:1.05rem;border:1px solid var(--line);margin-top:10px;padding:11px 14px}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.pick{background:var(--surf);border:2px solid var(--line);border-radius:14px;padding:12px 4px;text-align:center}
+.pick b{display:block;font-family:var(--display);font-size:2.4rem;line-height:1}
+.pick span{font-size:.78rem;color:var(--mut)}
+.pick[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--ink)}
+.pick[aria-pressed=true] span{color:var(--ink)}
+.score{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+.stepper{display:flex;flex-direction:column;align-items:center;gap:6px}
+.stepper button{width:56px;height:44px;border-radius:12px;background:var(--surf2);border:1px solid var(--line);font-size:1.6rem;line-height:1}
+.stepper output{font-family:var(--display);font-weight:800;font-size:3.2rem;line-height:1;min-width:56px;text-align:center}
+.dash{font-family:var(--display);font-size:2.4rem;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}
+.chip{background:var(--surf);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--yel);color:var(--ink);border-color:var(--yel)}
+.search{width:100%;background:var(--surf);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:12px 14px;font:inherit;margin-top:10px}
+.search::placeholder{color:var(--mut)}
+.lgrow{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.lgrow input{width:24px;height:24px;accent-color:var(--green);flex:none}
+.lgrow small{display:block;color:var(--mut)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px max(4px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));z-index:5}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:.72rem;color:var(--mut);border-radius:10px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{color:var(--yel)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--fg);color:var(--ink);font-weight:600;padding:10px 18px;border-radius:99px;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+.big{font-family:var(--display);font-weight:800;font-size:3rem;color:var(--yel);line-height:1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gift{display:flex;gap:10px;align-items:baseline;padding:6px 0}
+.gift b{font-family:var(--display);font-size:1.3rem;width:34px;flex:none}
+.empty{color:var(--mut);padding:18px 4px}
+</style>
+</head>
+<body>
+<div id="app"><main id="main"></main>
+<nav id="nav" aria-label="Navigation principale"></nav></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===== Données ===== */
+const RAW = `Angleterre|Premier League
+Angleterre|Championship
+Espagne|La Liga
+Espagne|Segunda División
+Allemagne|Bundesliga
+Allemagne|2. Bundesliga
+Italie|Serie A
+Italie|Serie B
+France|Ligue 1
+France|Ligue 2
+Portugal|Primeira Liga
+Pays-Bas|Eredivisie
+Belgique|Jupiler Pro League
+Turquie|Süper Lig
+Écosse|Scottish Premiership
+Suisse|Super League
+Grèce|Super League
+Autriche|Bundesliga
+Russie|Premier League
+Ukraine|Premier League
+Danemark|Superliga
+Suède|Allsvenskan
+Norvège|Eliteserien
+Pologne|Ekstraklasa
+République tchèque|First League
+Croatie|HNL
+Serbie|SuperLiga
+Roumanie|Liga I
+Bulgarie|First League
+Irlande|Premier Division
+États-Unis|MLS
+Canada|Canadian Premier League
+Brésil|Série A
+Brésil|Série B
+Argentine|Primera División
+Mexique|Liga MX
+Colombie|Primera A
+Chili|Primera División
+Uruguay|Primera División
+Paraguay|Primera División
+Équateur|Serie A
+Pérou|Liga 1
+Bolivie|División Profesional
+Venezuela|Primera División
+Japon|J1 League
+Corée du Sud|K League 1
+Chine|Chinese Super League
+Arabie saoudite|Saudi Pro League
+Émirats arabes unis|UAE Pro League
+Qatar|Qatar Stars League
+Iran|Persian Gulf Pro League
+Australie|A-League
+Inde|Indian Super League
+Thaïlande|Thai League 1
+Indonésie|Liga 1
+Malaisie|Super League
+Égypte|Premier League
+Maroc|Botola Pro
+Algérie|Ligue 1
+Tunisie|Ligue 1
+Afrique du Sud|Premiership
+Congo-Brazzaville|Ligue 1
+République démocratique du Congo|Linafoot
+Sénégal|Ligue 1
+Côte d'Ivoire|Ligue 1
+Cameroun|Elite One
+Ghana|Premier League
+Nigeria|Premier League
+Angola|Girabola
+Mali|Première Division
+Burkina Faso|Ligue 1
+Guinée|Ligue 1
+Zambie|Super League
+Tanzanie|Premier League
+Kenya|Premier League
+Ouganda|Premier League
+Rwanda|Premier League
+Éthiopie|Premier League
+Zimbabwe|Premier Soccer League
+Botswana|Premier League
+International|UEFA Champions League
+International|UEFA Europa League
+International|UEFA Conference League
+International|Coupe du monde FIFA
+International|Coupe d'Afrique des nations (CAN)
+International|Euro
+International|Copa América
+International|Gold Cup
+International|AFC Champions League Elite
+International|CAF Champions League
+International|CAF Confederation Cup
+International|Coupe du monde des clubs FIFA`;
+const LG = RAW.trim().split('\n').map(l => { const [c, n] = l.split('|'); return { c, n, k: c === 'International' ? n : c + ' - ' + n }; });
+const PIN = ['Congo-Brazzaville - Ligue 1', 'République démocratique du Congo - Linafoot'];
+const POINTS_WINNER = 10;
+const POINTS_EXACT  = 20;
+const GIFTS = ['1 Maillot + 1 Recharge de 5000 FC', '1 Forfait Internet', '1 Casquette Foot Game 242'];
+const MATCHES = [
+  { id: 'm1', lg: 'Congo-Brazzaville - Ligue 1', h: 'AS Otoho', a: 'Diables Noirs', t: '15:00' },
+  { id: 'm2', lg: 'Congo-Brazzaville - Ligue 1', h: 'Étoile du Congo', a: 'Inter Club', t: '17:00' },
+  { id: 'm3', lg: 'République démocratique du Congo - Linafoot', h: 'TP Mazembe', a: 'AS Vita Club', t: '16:00' },
+  { id: 'm4', lg: 'République démocratique du Congo - Linafoot', h: 'DC Motema Pembe', a: 'Maniema Union', t: '14:30' },
+  { id: 'm5', lg: 'Angleterre - Premier League', h: 'Arsenal', a: 'Chelsea', t: '18:30' },
+  { id: 'm6', lg: 'Espagne - La Liga', h: 'Real Madrid', a: 'FC Barcelone', t: '21:00' },
+  { id: 'm7', lg: 'France - Ligue 1', h: 'PSG', a: 'Marseille', t: '20:45' },
+  { id: 'm8', lg: 'Italie - Serie A', h: 'Inter', a: 'Milan', t: '20:45' }
+];
+const PLAYERS = [{ n: 'Jordy B.', p: 340 }, { n: 'Grâce M.', p: 310 }, { n: 'Prince K.', p: 275 }, { n: 'Nadège L.', p: 240 }, { n: 'Exaucé T.', p: 215 }, { n: 'Christ O.', p: 190 }];
+
+/* ===== État ===== */
+const KEY = 'footgame242-v1';
+const S = { tab: 'home', follow: PIN.concat(['Angleterre - Premier League', 'Espagne - La Liga', 'France - Ligue 1', 'Italie - Serie A']), preds: {}, results: {}, name: 'Joueur', points: 0, draft: null, q: '' };
+try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); ['follow', 'preds', 'results', 'name', 'points'].forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ follow: S.follow, preds: S.preds, results: S.results, name: S.name, points: S.points })); } catch (e) {} }
+
+/* ===== Outils ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const outcome = (h, a) => h > a ? '1' : h < a ? '2' : 'X';
+const lgLabel = k => { const l = LG.find(x => x.k === k); return l ? (l.c === 'International' ? l.n : l.c + ' · ' + l.n) : k; };
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('on'), 2200); }
+function pointsFor(p, r) { if (!p || !r) return 0; if (p.h === r[0] && p.a === r[1]) return POINTS_EXACT; return p.pick === outcome(r[0], r[1]) ? POINTS_WINNER : 0; }
+function ranking() { return PLAYERS.concat([{ n: S.name || 'Joueur', p: S.points, me: true }]).sort((x, y) => y.p - x.p || (x.me ? 1 : 0) - (y.me ? 1 : 0)); }
+function daysLeft() { const n = new Date(); return Math.ceil((new Date(n.getFullYear(), n.getMonth() + 1, 1) - n) / 864e5); }
+const monthLabel = () => new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+
+/* ===== Écrans ===== */
+const ICONS = {
+  home: '<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',
+  leagues: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  pred: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+  rank: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+};
+const TABS = [['home', 'Accueil'], ['leagues', 'Ligues'], ['pred', 'Pronostic'], ['rank', 'Classement'], ['me', 'Profil']];
+
+function matchCard(m) {
+  const p = S.preds[m.id], r = S.results[m.id];
+  let tag = '';
+  if (p) { const pts = r ? pointsFor(p, r) : null; tag = '<span class="pill ok">Ton prono : ' + p.pick + ' · ' + p.h + '-' + p.a + (r ? ' · Résultat ' + r[0] + '-' + r[1] + ' · +' + pts + ' pts' : '') + '</span>'; }
+  return '<button class="card" data-act="open" data-id="' + m.id + '"><div class="lg">' + esc(lgLabel(m.lg)) + ' · ' + m.t + '</div>' +
+    '<div class="teams"><div class="team">' + esc(m.h) + '</div><div class="vs">VS</div><div class="team r">' + esc(m.a) + '</div></div>' + tag + '</button>';
+}
+function top3Rows() {
+  return ranking().slice(0, 3).map((x, i) => '<div class="card row' + (x.me ? ' me' : '') + '"><div class="rank r' + (i + 1) + '">' + (i + 1) + '</div><div class="grow name">' + esc(x.n) + '</div><div class="pts">' + x.p + ' <small>pts</small></div></div>').join('');
+}
+const V = {
+  home() {
+    const list = MATCHES.filter(m => S.follow.includes(m.lg));
+    return '<div class="logo">FOOT GAME <b>242</b></div><div class="slogan">Devine. Joue. Gagne.</div>' +
+      '<div class="note">Version de démonstration : les matchs et les joueurs affichés sont des exemples.</div>' +
+      '<h2>Matchs du jour</h2>' +
+      (list.length ? '<div class="list">' + list.map(matchCard).join('') + '</div>' : '<div class="empty">Aucun match pour tes ligues. Choisis tes ligues préférées pour voir les matchs.</div><button class="btn alt" data-act="tab" data-tab="leagues">Choisir mes ligues</button>') +
+      '<h2>Top 3 du mois</h2><div class="list">' + top3Rows() + '</div>';
+  },
+  leagues() {
+    return '<h1 style="font-size:2rem">Choisis tes ligues préférées</h1><input class="search" id="q" type="search" placeholder="Chercher une ligue ou un pays" value="' + esc(S.q) + '" aria-label="Chercher une ligue"><div id="lglist"></div>';
+  },
+  pred() {
+    if (!S.draft) { const m = MATCHES.find(x => S.follow.includes(x.lg)) || MATCHES[0]; openMatch(m.id, true); }
+    const d = S.draft, m = MATCHES.find(x => x.id === d.id);
+    const chips = ['1-0', '2-0', '2-1', '1-1', '0-0', '0-1', '0-2', '1-2'].map(s => '<button class="chip" data-act="preset" data-s="' + s + '" aria-pressed="' + (d.pick && d.h + '-' + d.a === s) + '">' + s + '</button>').join('');
+    const pk = [['1', 'Domicile'], ['X', 'Match nul'], ['2', 'Extérieur']].map(([k, l]) => '<button class="pick" data-act="pick" data-k="' + k + '" aria-pressed="' + (d.pick === k) + '"><b>' + k + '</b><span>' + l + '</span></button>').join('');
+    return '<div class="lg">' + esc(lgLabel(m.lg)) + ' · ' + m.t + '</div>' +
+      '<div class="teams" style="margin:8px 0 4px"><div class="team" style="font-size:1.7rem">' + esc(m.h) + '</div><div class="vs">VS</div><div class="team r" style="font-size:1.7rem">' + esc(m.a) + '</div></div>' +
+      '<h2>Qui va gagner ?</h2><div class="picks">' + pk + '</div>' +
+      '<h2>Score exact</h2><div class="score">' +
+      '<div class="stepper"><button data-act="step" data-side="h" data-d="1" aria-label="Un but de plus pour ' + esc(m.h) + '">+</button><output aria-label="Buts ' + esc(m.h) + '">' + d.h + '</output><button data-act="step" data-side="h" data-d="-1" aria-label="Un but de moins pour ' + esc(m.h) + '">−</button></div>' +
+      '<div class="dash">-</div>' +
+      '<div class="stepper"><button data-act="step" data-side="a" data-d="1" aria-label="Un but de plus pour ' + esc(m.a) + '">+</button><output aria-label="Buts ' + esc(m.a) + '">' + d.a + '</output><button data-act="step" data-side="a" data-d="-1" aria-label="Un but de moins pour ' + esc(m.a) + '">−</button></div></div>' +
+      '<div class="chips">' + chips + '</div>' +
+      '<button class="btn" data-act="validate">Valider mon pronostic</button>' +
+      '<button class="btn alt" data-act="tab" data-tab="home">Choisir un autre match</button>' +
+      '<div class="note">10 points pour le bon gagnant, 20 points pour le score exact.</div>';
+  },
+  rank() {
+    const rows = ranking().map((x, i) => '<div class="card row' + (x.me ? ' me' : '') + '"><div class="rank r' + (i + 1) + '">' + (i + 1) + '</div><div class="grow name">' + esc(x.n) + (x.me ? ' <small class="lg">(toi)</small>' : '') + '</div><div class="pts">' + x.p + ' <small>pts</small></div></div>').join('');
+    return '<h1 style="font-size:2rem">Classement de ' + esc(monthLabel()) + '</h1><div class="note">Remise à zéro le 1er du mois, dans ' + daysLeft() + ' jour' + (daysLeft() > 1 ? 's' : '') + '.</div>' +
+      '<h2>Les cadeaux</h2><div class="card">' + GIFTS.map((g, i) => '<div class="gift"><b class="r' + (i + 1) + '">' + (i + 1) + '</b><div>' + esc(g) + '</div></div>').join('') + '</div>' +
+      '<h2>Les joueurs</h2><div class="list">' + rows + '</div>';
+  },
+  me() {
+    const rk = ranking(), pos = rk.findIndex(x => x.me) + 1, third = rk[2];
+    const gain = pos <= 3 ? 'Si le mois finissait maintenant, tu gagnerais : ' + GIFTS[pos - 1] + '.' : 'Il te manque ' + (third.p - S.points + 1) + ' points pour entrer dans le Top 3.';
+    const hist = MATCHES.filter(m => S.preds[m.id]).map(m => { const p = S.preds[m.id], r = S.results[m.id]; return '<div class="card" style="padding:10px 14px"><div class="name">' + esc(m.h) + ' - ' + esc(m.a) + '</div><div class="lg">Prono ' + p.pick + ' · ' + p.h + '-' + p.a + (r ? ' · Résultat ' + r[0] + '-' + r[1] + ' · +' + pointsFor(p, r) + ' pts' : ' · en attente') + '</div></div>'; }).join('');
+    return '<h1 style="font-size:2rem">Mon profil</h1><label class="lg" for="name" style="display:block;margin-top:14px">Nom du joueur</label><input class="search" id="name" maxlength="24" value="' + esc(S.name) + '" style="margin-top:6px">' +
+      '<div class="stats" style="margin-top:14px"><div class="card"><div class="lg">Points ce mois</div><div class="big">' + S.points + '</div></div><div class="card"><div class="lg">Classement</div><div class="big">' + pos + '<small style="font-size:1rem;color:var(--mut)">e</small></div></div></div>' +
+      '<h2>Mes gains</h2><div class="card">' + esc(gain) + '</div>' +
+      '<h2>Mes pronostics</h2>' + (hist ? '<div class="list">' + hist + '</div>' : '<div class="empty">Aucun pronostic pour le moment.</div>') +
+      '<h2>Démo</h2><button class="btn alt" data-act="simulate">Simuler les résultats des matchs</button><button class="btn alt" data-act="reset">Tout remettre à zéro</button>';
+  }
+};
+
+function leagueList() {
+  const q = S.q.trim().toLowerCase();
+  const all = LG.slice().sort((a, b) => (PIN.includes(b.k) - PIN.includes(a.k)));
+  const rows = all.filter(l => !q || (l.c + ' ' + l.n).toLowerCase().includes(q)).map(l =>
+    '<label class="lgrow"><input type="checkbox" data-k="' + esc(l.k) + '"' + (S.follow.includes(l.k) ? ' checked' : '') + '><span><b>' + esc(l.n) + '</b><small>' + esc(l.c) + (PIN.includes(l.k) ? ' · football congolais' : '') + '</small></span></label>').join('');
+  $('#lglist').innerHTML = '<div class="lg" style="margin:12px 0 4px">' + S.follow.length + ' ligue(s) suivie(s)</div>' + (rows || '<div class="empty">Aucune ligue trouvée.</div>');
+}
+function openMatch(id, silent) { const p = S.preds[id]; S.draft = p ? { id, pick: p.pick, h: p.h, a: p.a } : { id, pick: null, h: 0, a: 0 }; if (!silent) go('pred'); }
+function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
+function render() {
+  $('#main').innerHTML = V[S.tab]();
+  $('#nav').innerHTML = TABS.map(([k, l]) => '<button data-act="tab" data-tab="' + k + '"' + (S.tab === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg>' + l + '</button>').join('');
+  if (S.tab === 'leagues') leagueList();
+}
+
+/* ===== Actions ===== */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, d = S.draft;
+  if (a === 'tab') go(b.dataset.tab);
+  else if (a === 'open') openMatch(b.dataset.id);
+  else if (a === 'pick') { const k = b.dataset.k; d.pick = k; if (outcome(d.h, d.a) !== k) { d.h = k === '1' ? 1 : 0; d.a = k === '2' ? 1 : 0; } render(); }
+  else if (a === 'step') { const s = b.dataset.side; d[s] = Math.max(0, Math.min(9, d[s] + Number(b.dataset.d))); d.pick = outcome(d.h, d.a); render(); }
+  else if (a === 'preset') { const [h, aa] = b.dataset.s.split('-').map(Number); d.h = h; d.a = aa; d.pick = outcome(h, aa); render(); }
+  else if (a === 'validate') {
+    if (!d.pick) { toast('Choisis 1, X ou 2 avant de valider'); return; }
+    S.preds[d.id] = { pick: d.pick, h: d.h, a: d.a }; save(); toast('Pronostic enregistré. Bonne chance !'); S.draft = null; go('home');
+  }
+  else if (a === 'simulate') {
+    let n = 0;
+    MATCHES.forEach(m => { if (S.preds[m.id] && !S.results[m.id]) { const w = [0, 1, 1, 2, 2, 3], r = [w[Math.floor(Math.random() * 6)], w[Math.floor(Math.random() * 6)]]; S.results[m.id] = r; S.points += pointsFor(S.preds[m.id], r); n++; } });
+    save(); toast(n ? n + ' résultat(s) calculé(s)' : 'Fais d\'abord un pronostic'); render();
+  }
+  else if (a === 'reset') { S.preds = {}; S.results = {}; S.points = 0; S.draft = null; save(); toast('Tout est remis à zéro'); render(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { S.q = e.target.value; leagueList(); }
+  else if (e.target.id === 'name') { S.name = e.target.value; save(); }
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.k;
+  if (e.target.type === 'checkbox' && k) { S.follow = e.target.checked ? S.follow.concat([k]) : S.follow.filter(x => x !== k); save(); const c = document.querySelector('#lglist .lg'); if (c) c.textContent = S.follow.length + ' ligue(s) suivie(s)'; }
+});
+render();
+</script>
+</body>
+</html>
