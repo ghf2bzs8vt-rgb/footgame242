@@ -6,6 +6,7 @@
 <title>FOOT GAME 242</title>
 <meta name="theme-color" content="#07130C">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
   --bg:#07130C; --surf:#0E2216; --surf2:#143120; --line:#1F4430;
@@ -17,6 +18,7 @@
 *{box-sizing:border-box;margin:0}
 html,body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:disabled{opacity:.5;cursor:not-allowed}
 button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 #app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative}
 main{padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 110px max(16px,env(safe-area-inset-left,0px))}
@@ -26,6 +28,7 @@ h2{font-size:1.5rem;margin:22px 0 10px}
 .logo b{background:var(--yel);color:var(--ink);padding:0 8px;border-radius:6px;transform:skewX(-8deg);display:inline-block}
 .slogan{color:var(--yel);font-family:var(--display);font-weight:700;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
 .note{background:var(--surf);border:1px dashed var(--line);color:var(--mut);padding:8px 12px;border-radius:10px;font-size:.85rem;margin-top:14px}
+.err{background:#3a1512;border:1px solid var(--red);color:#ffd7d4;padding:10px 12px;border-radius:10px;margin-top:14px}
 .card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;display:block;width:100%;text-align:left}
 .list{display:flex;flex-direction:column;gap:10px}
 .lg{color:var(--mut);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
@@ -59,12 +62,14 @@ h2{font-size:1.5rem;margin:22px 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}
 .chip{background:var(--surf);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:600}
 .chip[aria-pressed=true]{background:var(--yel);color:var(--ink);border-color:var(--yel)}
-.search{width:100%;background:var(--surf);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:12px 14px;font:inherit;margin-top:10px}
+.search{width:100%;background:var(--surf);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:12px 14px;font:inherit;margin-top:6px}
 .search::placeholder{color:var(--mut)}
+.field{display:block;margin-top:16px}
 .lgrow{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .lgrow input{width:24px;height:24px;accent-color:var(--green);flex:none}
 .lgrow small{display:block;color:var(--mut)}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px max(4px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));z-index:5}
+nav:empty{display:none}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:.72rem;color:var(--mut);border-radius:10px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=page]{color:var(--yel)}
@@ -82,7 +87,13 @@ nav button[aria-current=page]{color:var(--yel)}
 <nav id="nav" aria-label="Navigation principale"></nav></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-/* ===== Données ===== */
+/* ===== À REMPLIR : tes deux informations Supabase ===== */
+const SUPABASE_URL = 'https://oydfrlbrewdrqvkdtquo.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_1ooX5bM6aNZGzv3gL68h0A_sIft9esw';
+
+const configured = !SUPABASE_URL.startsWith('COLLE') && !SUPABASE_KEY.startsWith('COLLE');
+const sb = configured ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
 const RAW = `Angleterre|Premier League
 Angleterre|Championship
 Espagne|La Liga
@@ -177,37 +188,55 @@ International|CAF Confederation Cup
 International|Coupe du monde des clubs FIFA`;
 const LG = RAW.trim().split('\n').map(l => { const [c, n] = l.split('|'); return { c, n, k: c === 'International' ? n : c + ' - ' + n }; });
 const PIN = ['Congo-Brazzaville - Ligue 1', 'République démocratique du Congo - Linafoot'];
-const POINTS_WINNER = 10;
-const POINTS_EXACT  = 20;
 const GIFTS = ['1 Maillot + 1 Recharge de 5000 FC', '1 Forfait Internet', '1 Casquette Foot Game 242'];
-const MATCHES = [
-  { id: 'm1', lg: 'Congo-Brazzaville - Ligue 1', h: 'AS Otoho', a: 'Diables Noirs', t: '15:00' },
-  { id: 'm2', lg: 'Congo-Brazzaville - Ligue 1', h: 'Étoile du Congo', a: 'Inter Club', t: '17:00' },
-  { id: 'm3', lg: 'République démocratique du Congo - Linafoot', h: 'TP Mazembe', a: 'AS Vita Club', t: '16:00' },
-  { id: 'm4', lg: 'République démocratique du Congo - Linafoot', h: 'DC Motema Pembe', a: 'Maniema Union', t: '14:30' },
-  { id: 'm5', lg: 'Angleterre - Premier League', h: 'Arsenal', a: 'Chelsea', t: '18:30' },
-  { id: 'm6', lg: 'Espagne - La Liga', h: 'Real Madrid', a: 'FC Barcelone', t: '21:00' },
-  { id: 'm7', lg: 'France - Ligue 1', h: 'PSG', a: 'Marseille', t: '20:45' },
-  { id: 'm8', lg: 'Italie - Serie A', h: 'Inter', a: 'Milan', t: '20:45' }
-];
-const PLAYERS = [{ n: 'Jordy B.', p: 340 }, { n: 'Grâce M.', p: 310 }, { n: 'Prince K.', p: 275 }, { n: 'Nadège L.', p: 240 }, { n: 'Exaucé T.', p: 215 }, { n: 'Christ O.', p: 190 }];
 
 /* ===== État ===== */
-const KEY = 'footgame242-v1';
-const S = { tab: 'home', follow: PIN.concat(['Angleterre - Premier League', 'Espagne - La Liga', 'France - Ligue 1', 'Italie - Serie A']), preds: {}, results: {}, name: 'Joueur', points: 0, draft: null, q: '' };
-try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); ['follow', 'preds', 'results', 'name', 'points'].forEach(k => { if (o[k] !== undefined) S[k] = o[k]; }); } catch (e) {}
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ follow: S.follow, preds: S.preds, results: S.results, name: S.name, points: S.points })); } catch (e) {} }
+const KEY = 'footgame242-follow';
+const S = { tab: 'home', booting: true, uid: null, user: '', mode: 'login', matches: [], preds: {}, board: [], follow: [], draft: null, q: '', err: '' };
+try { S.follow = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+function saveFollow() { try { localStorage.setItem(KEY, JSON.stringify(S.follow)); } catch (e) {} }
 
 /* ===== Outils ===== */
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const outcome = (h, a) => h > a ? '1' : h < a ? '2' : 'X';
+const emailOf = u => u.toLowerCase() + '@footgame242.app';
+const hhmm = iso => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const dayLabel = iso => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const started = m => new Date(m.kickoff) <= new Date();
 const lgLabel = k => { const l = LG.find(x => x.k === k); return l ? (l.c === 'International' ? l.n : l.c + ' · ' + l.n) : k; };
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('on'), 2200); }
-function pointsFor(p, r) { if (!p || !r) return 0; if (p.h === r[0] && p.a === r[1]) return POINTS_EXACT; return p.pick === outcome(r[0], r[1]) ? POINTS_WINNER : 0; }
-function ranking() { return PLAYERS.concat([{ n: S.name || 'Joueur', p: S.points, me: true }]).sort((x, y) => y.p - x.p || (x.me ? 1 : 0) - (y.me ? 1 : 0)); }
-function daysLeft() { const n = new Date(); return Math.ceil((new Date(n.getFullYear(), n.getMonth() + 1, 1) - n) / 864e5); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('on'), 2400); }
 const monthLabel = () => new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+function daysLeft() { const n = new Date(); return Math.ceil((new Date(n.getFullYear(), n.getMonth() + 1, 1) - n) / 864e5); }
+const myRow = () => S.board.find(x => x.username === S.user);
+
+/* ===== Données (Supabase) ===== */
+async function refresh() {
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const end = new Date(start.getTime() + 4 * 864e5);
+  const [m, p, b] = await Promise.all([
+    sb.from('matches').select('*').gte('kickoff', start.toISOString()).lt('kickoff', end.toISOString()).order('kickoff'),
+    sb.from('predictions').select('*, matches(*)').order('created_at', { ascending: false }),
+    sb.rpc('leaderboard')
+  ]);
+  S.matches = m.data || [];
+  S.myPreds = p.data || [];
+  S.preds = {}; S.myPreds.forEach(x => { S.preds[x.match_id] = x; });
+  S.board = b.data || [];
+  S.err = (m.error || p.error || b.error) ? 'Connexion impossible. Vérifie ton réseau puis réessaie.' : '';
+}
+async function onLogged(user) {
+  S.uid = user.id;
+  S.user = (user.user_metadata && user.user_metadata.username) || String(user.email).split('@')[0];
+  await refresh();
+}
+async function boot() {
+  if (configured) {
+    try { const { data } = await sb.auth.getSession(); if (data.session) await onLogged(data.session.user); } catch (e) { S.err = 'Connexion impossible.'; }
+  }
+  S.booting = false; render();
+}
 
 /* ===== Écrans ===== */
 const ICONS = {
@@ -218,64 +247,81 @@ const ICONS = {
   me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
 };
 const TABS = [['home', 'Accueil'], ['leagues', 'Ligues'], ['pred', 'Pronostic'], ['rank', 'Classement'], ['me', 'Profil']];
+const head = '<div class="logo">FOOT GAME <b>242</b></div><div class="slogan">Devine. Joue. Gagne.</div>';
 
+function visibleMatches() { return S.follow.length ? S.matches.filter(m => S.follow.includes(m.league)) : S.matches; }
 function matchCard(m) {
-  const p = S.preds[m.id], r = S.results[m.id];
+  const p = S.preds[m.id], done = m.home_score != null && m.away_score != null;
   let tag = '';
-  if (p) { const pts = r ? pointsFor(p, r) : null; tag = '<span class="pill ok">Ton prono : ' + p.pick + ' · ' + p.h + '-' + p.a + (r ? ' · Résultat ' + r[0] + '-' + r[1] + ' · +' + pts + ' pts' : '') + '</span>'; }
-  return '<button class="card" data-act="open" data-id="' + m.id + '"><div class="lg">' + esc(lgLabel(m.lg)) + ' · ' + m.t + '</div>' +
-    '<div class="teams"><div class="team">' + esc(m.h) + '</div><div class="vs">VS</div><div class="team r">' + esc(m.a) + '</div></div>' + tag + '</button>';
+  if (p) tag = '<span class="pill ok">Ton prono : ' + p.pick + ' · ' + p.home_pred + '-' + p.away_pred + (p.points != null ? ' · +' + p.points + ' pts' : '') + '</span>';
+  else if (started(m) && !done) tag = '<span class="pill">Match commencé</span>';
+  const mid = done ? m.home_score + ' - ' + m.away_score : 'VS';
+  return '<button class="card" data-act="open" data-id="' + m.id + '"><div class="lg">' + esc(lgLabel(m.league)) + ' · ' + hhmm(m.kickoff) + '</div>' +
+    '<div class="teams"><div class="team">' + esc(m.home) + '</div><div class="vs">' + mid + '</div><div class="team r">' + esc(m.away) + '</div></div>' + tag + '</button>';
 }
-function top3Rows() {
-  return ranking().slice(0, 3).map((x, i) => '<div class="card row' + (x.me ? ' me' : '') + '"><div class="rank r' + (i + 1) + '">' + (i + 1) + '</div><div class="grow name">' + esc(x.n) + '</div><div class="pts">' + x.p + ' <small>pts</small></div></div>').join('');
+function boardRows(rows) {
+  return rows.map(x => '<div class="card row' + (x.username === S.user ? ' me' : '') + '"><div class="rank r' + x.rank + '">' + x.rank + '</div><div class="grow name">' + esc(x.username) + '</div><div class="pts">' + x.points + ' <small>pts</small></div></div>').join('');
 }
 const V = {
   home() {
-    const list = MATCHES.filter(m => S.follow.includes(m.lg));
-    return '<div class="logo">FOOT GAME <b>242</b></div><div class="slogan">Devine. Joue. Gagne.</div>' +
-      '<div class="note">Version de démonstration : les matchs et les joueurs affichés sont des exemples.</div>' +
-      '<h2>Matchs du jour</h2>' +
-      (list.length ? '<div class="list">' + list.map(matchCard).join('') + '</div>' : '<div class="empty">Aucun match pour tes ligues. Choisis tes ligues préférées pour voir les matchs.</div><button class="btn alt" data-act="tab" data-tab="leagues">Choisir mes ligues</button>') +
-      '<h2>Top 3 du mois</h2><div class="list">' + top3Rows() + '</div>';
+    const ms = visibleMatches(), today = ms.filter(m => sameDay(m.kickoff, new Date())), later = ms.filter(m => !sameDay(m.kickoff, new Date()));
+    let h = head + (S.err ? '<div class="err">' + esc(S.err) + '</div>' : '') + '<h2>Matchs du jour</h2>';
+    h += today.length ? '<div class="list">' + today.map(matchCard).join('') + '</div>' : '<div class="empty">Pas de match aujourd\'hui' + (S.follow.length ? ' dans tes ligues' : '') + '.</div>';
+    if (later.length) h += '<h2>Prochains jours</h2><div class="list">' + later.map(m => '<div class="lg" style="margin-top:4px">' + esc(dayLabel(m.kickoff)) + '</div>' + matchCard(m)).join('') + '</div>';
+    h += '<h2>Top 3 du mois</h2>' + (S.board.length ? '<div class="list">' + boardRows(S.board.slice(0, 3)) + '</div>' : '<div class="empty">Le classement va apparaître dès les premiers points.</div>');
+    return h;
   },
   leagues() {
-    return '<h1 style="font-size:2rem">Choisis tes ligues préférées</h1><input class="search" id="q" type="search" placeholder="Chercher une ligue ou un pays" value="' + esc(S.q) + '" aria-label="Chercher une ligue"><div id="lglist"></div>';
+    return '<h1 style="font-size:2rem">Choisis tes ligues préférées</h1><div class="note">Si tu ne coches rien, tu vois tous les matchs.</div><input class="search" id="q" type="search" style="margin-top:10px" placeholder="Chercher une ligue ou un pays" value="' + esc(S.q) + '" aria-label="Chercher une ligue"><div id="lglist"></div>';
   },
   pred() {
-    if (!S.draft) { const m = MATCHES.find(x => S.follow.includes(x.lg)) || MATCHES[0]; openMatch(m.id, true); }
-    const d = S.draft, m = MATCHES.find(x => x.id === d.id);
-    const chips = ['1-0', '2-0', '2-1', '1-1', '0-0', '0-1', '0-2', '1-2'].map(s => '<button class="chip" data-act="preset" data-s="' + s + '" aria-pressed="' + (d.pick && d.h + '-' + d.a === s) + '">' + s + '</button>').join('');
-    const pk = [['1', 'Domicile'], ['X', 'Match nul'], ['2', 'Extérieur']].map(([k, l]) => '<button class="pick" data-act="pick" data-k="' + k + '" aria-pressed="' + (d.pick === k) + '"><b>' + k + '</b><span>' + l + '</span></button>').join('');
-    return '<div class="lg">' + esc(lgLabel(m.lg)) + ' · ' + m.t + '</div>' +
-      '<div class="teams" style="margin:8px 0 4px"><div class="team" style="font-size:1.7rem">' + esc(m.h) + '</div><div class="vs">VS</div><div class="team r" style="font-size:1.7rem">' + esc(m.a) + '</div></div>' +
+    if (!S.draft) { const m = visibleMatches().find(x => !started(x)) || S.matches[0]; if (!m) return '<h1 style="font-size:2rem">Pronostic</h1><div class="empty">Aucun match disponible pour le moment.</div>'; openMatch(m.id, true); }
+    const d = S.draft, m = S.matches.find(x => x.id === d.id);
+    if (!m) { S.draft = null; return '<div class="empty">Match introuvable.</div>'; }
+    const lock = started(m);
+    const dis = lock ? ' disabled' : '';
+    const chips = ['1-0', '2-0', '2-1', '1-1', '0-0', '0-1', '0-2', '1-2'].map(s => '<button class="chip"' + dis + ' data-act="preset" data-s="' + s + '" aria-pressed="' + (!!d.pick && d.h + '-' + d.a === s) + '">' + s + '</button>').join('');
+    const pk = [['1', 'Domicile'], ['X', 'Match nul'], ['2', 'Extérieur']].map(([k, l]) => '<button class="pick"' + dis + ' data-act="pick" data-k="' + k + '" aria-pressed="' + (d.pick === k) + '"><b>' + k + '</b><span>' + l + '</span></button>').join('');
+    return '<div class="lg">' + esc(lgLabel(m.league)) + ' · ' + hhmm(m.kickoff) + '</div>' +
+      '<div class="teams" style="margin:8px 0 4px"><div class="team" style="font-size:1.7rem">' + esc(m.home) + '</div><div class="vs">VS</div><div class="team r" style="font-size:1.7rem">' + esc(m.away) + '</div></div>' +
+      (lock ? '<div class="err">Ce match a commencé. Les pronostics sont fermés.</div>' : '') +
       '<h2>Qui va gagner ?</h2><div class="picks">' + pk + '</div>' +
       '<h2>Score exact</h2><div class="score">' +
-      '<div class="stepper"><button data-act="step" data-side="h" data-d="1" aria-label="Un but de plus pour ' + esc(m.h) + '">+</button><output aria-label="Buts ' + esc(m.h) + '">' + d.h + '</output><button data-act="step" data-side="h" data-d="-1" aria-label="Un but de moins pour ' + esc(m.h) + '">−</button></div>' +
+      '<div class="stepper"><button' + dis + ' data-act="step" data-side="h" data-d="1" aria-label="Un but de plus pour ' + esc(m.home) + '">+</button><output aria-label="Buts ' + esc(m.home) + '">' + d.h + '</output><button' + dis + ' data-act="step" data-side="h" data-d="-1" aria-label="Un but de moins pour ' + esc(m.home) + '">−</button></div>' +
       '<div class="dash">-</div>' +
-      '<div class="stepper"><button data-act="step" data-side="a" data-d="1" aria-label="Un but de plus pour ' + esc(m.a) + '">+</button><output aria-label="Buts ' + esc(m.a) + '">' + d.a + '</output><button data-act="step" data-side="a" data-d="-1" aria-label="Un but de moins pour ' + esc(m.a) + '">−</button></div></div>' +
+      '<div class="stepper"><button' + dis + ' data-act="step" data-side="a" data-d="1" aria-label="Un but de plus pour ' + esc(m.away) + '">+</button><output aria-label="Buts ' + esc(m.away) + '">' + d.a + '</output><button' + dis + ' data-act="step" data-side="a" data-d="-1" aria-label="Un but de moins pour ' + esc(m.away) + '">−</button></div></div>' +
       '<div class="chips">' + chips + '</div>' +
-      '<button class="btn" data-act="validate">Valider mon pronostic</button>' +
+      '<button class="btn"' + dis + ' data-act="validate" id="vbtn">Valider mon pronostic</button>' +
       '<button class="btn alt" data-act="tab" data-tab="home">Choisir un autre match</button>' +
-      '<div class="note">10 points pour le bon gagnant, 20 points pour le score exact.</div>';
+      '<div class="note">10 points pour le bon gagnant, 20 points pour le score exact. Tu peux changer ton pronostic jusqu\'au coup d\'envoi.</div>';
   },
   rank() {
-    const rows = ranking().map((x, i) => '<div class="card row' + (x.me ? ' me' : '') + '"><div class="rank r' + (i + 1) + '">' + (i + 1) + '</div><div class="grow name">' + esc(x.n) + (x.me ? ' <small class="lg">(toi)</small>' : '') + '</div><div class="pts">' + x.p + ' <small>pts</small></div></div>').join('');
     return '<h1 style="font-size:2rem">Classement de ' + esc(monthLabel()) + '</h1><div class="note">Remise à zéro le 1er du mois, dans ' + daysLeft() + ' jour' + (daysLeft() > 1 ? 's' : '') + '.</div>' +
       '<h2>Les cadeaux</h2><div class="card">' + GIFTS.map((g, i) => '<div class="gift"><b class="r' + (i + 1) + '">' + (i + 1) + '</b><div>' + esc(g) + '</div></div>').join('') + '</div>' +
-      '<h2>Les joueurs</h2><div class="list">' + rows + '</div>';
+      '<h2>Les joueurs</h2>' + (S.board.length ? '<div class="list">' + boardRows(S.board) + '</div>' : '<div class="empty">Aucun joueur pour le moment.</div>');
   },
   me() {
-    const rk = ranking(), pos = rk.findIndex(x => x.me) + 1, third = rk[2];
-    const gain = pos <= 3 ? 'Si le mois finissait maintenant, tu gagnerais : ' + GIFTS[pos - 1] + '.' : 'Il te manque ' + (third.p - S.points + 1) + ' points pour entrer dans le Top 3.';
-    const hist = MATCHES.filter(m => S.preds[m.id]).map(m => { const p = S.preds[m.id], r = S.results[m.id]; return '<div class="card" style="padding:10px 14px"><div class="name">' + esc(m.h) + ' - ' + esc(m.a) + '</div><div class="lg">Prono ' + p.pick + ' · ' + p.h + '-' + p.a + (r ? ' · Résultat ' + r[0] + '-' + r[1] + ' · +' + pointsFor(p, r) + ' pts' : ' · en attente') + '</div></div>'; }).join('');
-    return '<h1 style="font-size:2rem">Mon profil</h1><label class="lg" for="name" style="display:block;margin-top:14px">Nom du joueur</label><input class="search" id="name" maxlength="24" value="' + esc(S.name) + '" style="margin-top:6px">' +
-      '<div class="stats" style="margin-top:14px"><div class="card"><div class="lg">Points ce mois</div><div class="big">' + S.points + '</div></div><div class="card"><div class="lg">Classement</div><div class="big">' + pos + '<small style="font-size:1rem;color:var(--mut)">e</small></div></div></div>' +
+    const me = myRow(), pts = me ? me.points : 0, pos = me ? me.rank : '-';
+    let gain = 'Fais des pronostics pour gagner des points.';
+    if (me && pts > 0) gain = me.rank <= 3 ? 'Si le mois finissait maintenant, tu gagnerais : ' + GIFTS[me.rank - 1] + '.' : 'Continue, le Top 3 est proche.';
+    const hist = (S.myPreds || []).slice(0, 15).map(p => { const m = p.matches || {}; const done = m.home_score != null; return '<div class="card" style="padding:10px 14px"><div class="name">' + esc(m.home) + ' - ' + esc(m.away) + '</div><div class="lg">Prono ' + p.pick + ' · ' + p.home_pred + '-' + p.away_pred + (done ? ' · Résultat ' + m.home_score + '-' + m.away_score + ' · +' + (p.points || 0) + ' pts' : ' · en attente') + '</div></div>'; }).join('');
+    return '<h1 style="font-size:2rem">Mon profil</h1><div class="card" style="margin-top:14px"><div class="lg">Nom du joueur</div><div class="name" style="font-size:1.3rem">' + esc(S.user) + '</div></div>' +
+      '<div class="stats" style="margin-top:10px"><div class="card"><div class="lg">Points ce mois</div><div class="big">' + pts + '</div></div><div class="card"><div class="lg">Classement</div><div class="big">' + pos + '</div></div></div>' +
       '<h2>Mes gains</h2><div class="card">' + esc(gain) + '</div>' +
       '<h2>Mes pronostics</h2>' + (hist ? '<div class="list">' + hist + '</div>' : '<div class="empty">Aucun pronostic pour le moment.</div>') +
-      '<h2>Démo</h2><button class="btn alt" data-act="simulate">Simuler les résultats des matchs</button><button class="btn alt" data-act="reset">Tout remettre à zéro</button>';
+      '<button class="btn alt" data-act="logout">Me déconnecter</button>';
   }
 };
-
+function authScreen() {
+  const signup = S.mode === 'signup';
+  return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
+    (S.err ? '<div class="err">' + esc(S.err) + '</div>' : '') +
+    '<label class="field lg" for="u">Ton nom de joueur</label><input class="search" id="u" autocomplete="username" autocapitalize="none" maxlength="20" placeholder="exemple : jordy242">' +
+    '<label class="field lg" for="c">Ton code secret (6 chiffres)</label><input class="search" id="c" type="password" inputmode="numeric" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" maxlength="6" placeholder="••••••">' +
+    (signup ? '<div class="note">Nom : lettres, chiffres et _ (3 à 20). Retiens bien ton code : il sert à te reconnecter.</div>' : '') +
+    '<button class="btn" id="abtn" data-act="auth">' + (signup ? 'Créer mon compte' : 'Me connecter') + '</button>' +
+    '<button class="btn alt" data-act="mode">' + (signup ? 'J\'ai déjà un compte' : 'Je n\'ai pas de compte') + '</button>';
+}
 function leagueList() {
   const q = S.q.trim().toLowerCase();
   const all = LG.slice().sort((a, b) => (PIN.includes(b.k) - PIN.includes(a.k)));
@@ -283,43 +329,64 @@ function leagueList() {
     '<label class="lgrow"><input type="checkbox" data-k="' + esc(l.k) + '"' + (S.follow.includes(l.k) ? ' checked' : '') + '><span><b>' + esc(l.n) + '</b><small>' + esc(l.c) + (PIN.includes(l.k) ? ' · football congolais' : '') + '</small></span></label>').join('');
   $('#lglist').innerHTML = '<div class="lg" style="margin:12px 0 4px">' + S.follow.length + ' ligue(s) suivie(s)</div>' + (rows || '<div class="empty">Aucune ligue trouvée.</div>');
 }
-function openMatch(id, silent) { const p = S.preds[id]; S.draft = p ? { id, pick: p.pick, h: p.h, a: p.a } : { id, pick: null, h: 0, a: 0 }; if (!silent) go('pred'); }
+function openMatch(id, silent) { const p = S.preds[id]; S.draft = p ? { id, pick: p.pick, h: p.home_pred, a: p.away_pred } : { id, pick: null, h: 0, a: 0 }; if (!silent) go('pred'); }
 function go(t) { S.tab = t; render(); window.scrollTo(0, 0); }
 function render() {
+  const nav = $('#nav');
+  if (S.booting) { $('#main').innerHTML = head + '<div class="empty">Chargement…</div>'; nav.innerHTML = ''; return; }
+  if (!configured) { $('#main').innerHTML = head + '<div class="err">L\'application n\'est pas encore reliée à Supabase. Ouvre le fichier jeu.html et remplace les deux lignes COLLE_ICI par tes informations.</div>'; nav.innerHTML = ''; return; }
+  if (!S.uid) { $('#main').innerHTML = authScreen(); nav.innerHTML = ''; return; }
   $('#main').innerHTML = V[S.tab]();
-  $('#nav').innerHTML = TABS.map(([k, l]) => '<button data-act="tab" data-tab="' + k + '"' + (S.tab === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg>' + l + '</button>').join('');
+  nav.innerHTML = TABS.map(([k, l]) => '<button data-act="tab" data-tab="' + k + '"' + (S.tab === k ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[k] + '</svg>' + l + '</button>').join('');
   if (S.tab === 'leagues') leagueList();
 }
 
 /* ===== Actions ===== */
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]'); if (!b) return;
+async function doAuth() {
+  const u = ($('#u').value || '').trim().toLowerCase(), c = ($('#c').value || '').trim();
+  if (!/^[a-z0-9_]{3,20}$/.test(u)) { S.err = 'Nom invalide : 3 à 20 lettres, chiffres ou _, sans espace.'; render(); return; }
+  if (!/^\d{6}$/.test(c)) { S.err = 'Le code doit avoir exactement 6 chiffres.'; render(); return; }
+  const b = $('#abtn'); b.disabled = true; b.textContent = 'Un instant…';
+  try {
+    let res;
+    if (S.mode === 'signup') {
+      res = await sb.auth.signUp({ email: emailOf(u), password: c, options: { data: { username: u } } });
+      if (res.error) { S.err = /already|registered/i.test(res.error.message) ? 'Ce nom est déjà pris. Choisis-en un autre.' : 'Création impossible : ' + res.error.message; render(); return; }
+      if (!res.data.session) { S.err = 'Compte créé mais non activé : désactive « Confirm email » dans Supabase.'; render(); return; }
+      S.err = ''; await onLogged(res.data.user);
+    } else {
+      res = await sb.auth.signInWithPassword({ email: emailOf(u), password: c });
+      if (res.error) { S.err = 'Nom ou code incorrect.'; render(); return; }
+      S.err = ''; await onLogged(res.data.user);
+    }
+    S.tab = 'home'; render();
+  } catch (e) { S.err = 'Connexion impossible. Vérifie ton réseau.'; render(); }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const a = b.dataset.act, d = S.draft;
   if (a === 'tab') go(b.dataset.tab);
   else if (a === 'open') openMatch(b.dataset.id);
+  else if (a === 'mode') { S.mode = S.mode === 'login' ? 'signup' : 'login'; S.err = ''; render(); }
+  else if (a === 'auth') doAuth();
+  else if (a === 'logout') { await sb.auth.signOut(); S.uid = null; S.user = ''; S.draft = null; S.err = ''; S.mode = 'login'; render(); }
   else if (a === 'pick') { const k = b.dataset.k; d.pick = k; if (outcome(d.h, d.a) !== k) { d.h = k === '1' ? 1 : 0; d.a = k === '2' ? 1 : 0; } render(); }
   else if (a === 'step') { const s = b.dataset.side; d[s] = Math.max(0, Math.min(9, d[s] + Number(b.dataset.d))); d.pick = outcome(d.h, d.a); render(); }
   else if (a === 'preset') { const [h, aa] = b.dataset.s.split('-').map(Number); d.h = h; d.a = aa; d.pick = outcome(h, aa); render(); }
   else if (a === 'validate') {
     if (!d.pick) { toast('Choisis 1, X ou 2 avant de valider'); return; }
-    S.preds[d.id] = { pick: d.pick, h: d.h, a: d.a }; save(); toast('Pronostic enregistré. Bonne chance !'); S.draft = null; go('home');
+    b.disabled = true; b.textContent = 'Enregistrement…';
+    const { error } = await sb.from('predictions').upsert({ user_id: S.uid, match_id: d.id, pick: d.pick, home_pred: d.h, away_pred: d.a }, { onConflict: 'user_id,match_id' });
+    if (error) { toast('Impossible : le match a peut-être commencé'); render(); return; }
+    await refresh(); S.draft = null; toast('Pronostic enregistré. Bonne chance !'); go('home');
   }
-  else if (a === 'simulate') {
-    let n = 0;
-    MATCHES.forEach(m => { if (S.preds[m.id] && !S.results[m.id]) { const w = [0, 1, 1, 2, 2, 3], r = [w[Math.floor(Math.random() * 6)], w[Math.floor(Math.random() * 6)]]; S.results[m.id] = r; S.points += pointsFor(S.preds[m.id], r); n++; } });
-    save(); toast(n ? n + ' résultat(s) calculé(s)' : 'Fais d\'abord un pronostic'); render();
-  }
-  else if (a === 'reset') { S.preds = {}; S.results = {}; S.points = 0; S.draft = null; save(); toast('Tout est remis à zéro'); render(); }
 });
-document.addEventListener('input', e => {
-  if (e.target.id === 'q') { S.q = e.target.value; leagueList(); }
-  else if (e.target.id === 'name') { S.name = e.target.value; save(); }
-});
+document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; leagueList(); } });
 document.addEventListener('change', e => {
   const k = e.target.dataset && e.target.dataset.k;
-  if (e.target.type === 'checkbox' && k) { S.follow = e.target.checked ? S.follow.concat([k]) : S.follow.filter(x => x !== k); save(); const c = document.querySelector('#lglist .lg'); if (c) c.textContent = S.follow.length + ' ligue(s) suivie(s)'; }
+  if (e.target.type === 'checkbox' && k) { S.follow = e.target.checked ? S.follow.concat([k]) : S.follow.filter(x => x !== k); saveFollow(); const c = document.querySelector('#lglist .lg'); if (c) c.textContent = S.follow.length + ' ligue(s) suivie(s)'; }
 });
-render();
+boot();
 </script>
 </body>
 </html>
