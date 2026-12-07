@@ -234,6 +234,7 @@ async function refresh() {
   S.myPreds = p.data || [];
   S.preds = {}; S.myPreds.forEach(x => { S.preds[x.match_id] = x; });
   S.board = b.data || [];
+    try { const pr = await sb.from('profiles').select('premium_until').eq('id', S.uid).maybeSingle(); S.premium = !!(pr.data && pr.data.premium_until && new Date(pr.data.premium_until) > new Date()); } catch (e) {}
   S.err = (m.error || p.error || b.error) ? 'Connexion impossible. Vérifie ton réseau puis réessaie.' : '';
 }
 async function onLogged(user) {
@@ -303,7 +304,7 @@ const V = {
       '<div class="chips">' + chips + '</div>' +
       '<button class="btn"' + dis + ' data-act="validate" id="vbtn">Valider mon pronostic</button>' +
       '<button class="btn alt" data-act="tab" data-tab="home">Choisir un autre match</button>' +
-      '<div class="note">10 points pour le bon gagnant, 20 points pour le score exact. Tu peux changer ton pronostic jusqu\'au coup d\'envoi.</div>';
+            '<div class="note">10 points pour le bon gagnant, 20 points pour le score exact. Tu peux changer ton pronostic jusqu\'au coup d\'envoi.' + (S.premium ? ' Pronostics illimités : actif.' : ' Pronostics gratuits aujourd\'hui : ' + Math.max(0, 3 - todayCount()) + ' sur 3.') + '</div>';
   },
   rank() {
     return '<h1 style="font-size:2rem">Classement de ' + esc(monthLabel()) + '</h1><div class="note">Remise à zéro le 1er du mois, dans ' + daysLeft() + ' jour' + (daysLeft() > 1 ? 's' : '') + '.</div>' +
@@ -323,6 +324,18 @@ const V = {
   }
 };
 function authScreen() {
+  const PAY_NUMBER = '066300620';
+const todayCount = () => (S.myPreds || []).filter(p => sameDay(p.created_at, new Date())).length;
+V.pay = function () {
+  const msg = 'Bonjour, je veux les pronostics illimités FOOT GAME 242. Mon nom de joueur : ' + S.user + '. J\'ai envoyé 500 F.';
+  return '<h1 style="font-size:2rem">Pronostics illimités</h1>' +
+    '<div class="card" style="margin-top:14px"><div class="lg">Tes 3 pronostics gratuits du jour sont utilisés</div>' +
+    '<div class="big">500 F</div><div class="note" style="margin-top:6px">Pronostics illimités pendant 30 jours.</div></div>' +
+    '<h2>Comment payer</h2><div class="card">1. Envoie <b>500 F</b> par Mobile Money au <b>' + PAY_NUMBER + '</b>.<br>2. Touche le bouton ci-dessous et envoie-nous ton message sur WhatsApp.<br>3. On active ton compte rapidement.</div>' +
+    '<a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/242066300620?text=' + encodeURIComponent(msg) + '">Envoyer la preuve sur WhatsApp</a>' +
+    '<button class="btn alt" data-act="tab" data-tab="home">Retour aux matchs</button>';
+};
+
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
     (S.err ? '<div class="err">' + esc(S.err) + '</div>' : '') +
@@ -387,7 +400,7 @@ document.addEventListener('click', async e => {
     if (!d.pick) { toast('Choisis 1, X ou 2 avant de valider'); return; }
     b.disabled = true; b.textContent = 'Enregistrement…';
     const { error } = await sb.from('predictions').upsert({ user_id: S.uid, match_id: d.id, pick: d.pick, home_pred: d.h, away_pred: d.a }, { onConflict: 'user_id,match_id' });
-    if (error) { toast('Impossible : le match a peut-être commencé'); render(); return; }
+        if (error) { if (String(error.message).includes('LIMITE_JOUR')) { go('pay'); return; } toast('Impossible : le match a peut-être commencé'); render(); return; }
     await refresh(); S.draft = null; toast('Pronostic enregistré. Bonne chance !'); go('home');
   }
 });
