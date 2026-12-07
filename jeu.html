@@ -198,7 +198,7 @@ const GIFTS = ['1 Maillot + 1 Recharge de 5000 FC', '1 Forfait Internet', '1 Cas
 /* ===== État ===== */
 const KEY = 'footgame242-follow';
 const S = { tab: 'home', booting: true, uid: null, user: '', mode: 'login', matches: [], preds: {}, board: [], follow: [], draft: null, q: '', err: '' };
-try { S.follow = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+try { const v = localStorage.getItem(KEY); S.follow = v ? JSON.parse(v) : PIN.concat(['UEFA Champions League', 'Angleterre - Premier League', 'Espagne - La Liga', 'France - Ligue 1', 'Italie - Serie A', 'Allemagne - Bundesliga', 'Coupe d\'Afrique des nations (CAN)', 'CAF Champions League', 'Coupe du monde FIFA']); } catch (e) {}
 function saveFollow() { try { localStorage.setItem(KEY, JSON.stringify(S.follow)); } catch (e) {} }
 
 /* ===== Outils ===== */
