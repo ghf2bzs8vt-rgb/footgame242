@@ -281,7 +281,7 @@ const V = {
   },
   pred() {
     if (!S.draft) { const m = visibleMatches().find(x => !started(x)) || S.matches[0]; if (!m) return '<h1 style="font-size:2rem">Pronostic</h1><div class="empty">Aucun match disponible pour le moment.</div>'; openMatch(m.id, true); }
-    const d = S.draft, m = S.matches.find(x => x.id === d.id);
+        const d = S.draft, m = S.matches.find(x => String(x.id) === String(d.id));
     if (!m) { S.draft = null; return '<div class="empty">Match introuvable.</div>'; }
     const lock = started(m);
     const dis = lock ? ' disabled' : '';
