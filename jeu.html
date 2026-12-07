@@ -304,7 +304,7 @@ const V = {
       '<div class="chips">' + chips + '</div>' +
       '<button class="btn"' + dis + ' data-act="validate" id="vbtn">Valider mon pronostic</button>' +
       '<button class="btn alt" data-act="tab" data-tab="home">Choisir un autre match</button>' +
-            '<div class="note">10 points pour le bon gagnant, 20 points pour le score exact. Tu peux changer ton pronostic jusqu\'au coup d\'envoi.' + (S.premium ? ' Pronostics illimités : actif.' : ' Pronostics gratuits aujourd\'hui : ' + Math.max(0, 3 - todayCount()) + ' sur 3.') + '</div>';
+                  '<div class="note">10 points pour le bon gagnant, 20 points pour le score exact. Tu peux changer ton pronostic jusqu\'au coup d\'envoi.' + (S.premium ? ' Pronostics illimités : actif.' : ' Pronostics gratuits aujourd\'hui : ' + Math.max(0, 3 - (S.myPreds || []).filter(p => sameDay(p.created_at, new Date())).length) + ' sur 3.') + '</div>';
   },
   rank() {
     return '<h1 style="font-size:2rem">Classement de ' + esc(monthLabel()) + '</h1><div class="note">Remise à zéro le 1er du mois, dans ' + daysLeft() + ' jour' + (daysLeft() > 1 ? 's' : '') + '.</div>' +
