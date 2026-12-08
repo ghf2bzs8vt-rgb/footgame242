@@ -218,7 +218,7 @@ const started = m => new Date(m.kickoff) <= new Date();
 const lgLabel = k => { const l = LG.find(x => x.k === k); return l ? (l.c === 'International' ? l.n : l.c + ' · ' + l.n) : k; };
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('on'), 2400); }
 const monthLabel = () => new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-function daysLeft() { const n = new Date(); return Math.ceil((new Date(n.getFullYear(), n.getMonth() + 1, 1) - n) / 864e5); }
+function daysLeft() { const d = (8 - new Date().getDay()) % 7; return d || 7; }
 const myRow = () => S.board.find(x => x.username === S.user);
 
 /* ===== Données (Supabase) ===== */
@@ -234,6 +234,7 @@ async function refresh() {
   S.myPreds = p.data || [];
   S.preds = {}; S.myPreds.forEach(x => { S.preds[x.match_id] = x; });
   S.board = b.data || [];
+    try { const g = await sb.from('gifts').select('period,rank,label').order('rank'); if (g.data && g.data.length) { const w = g.data.filter(x => x.period === 'week'); if (w.length) { GIFTS.length = 0; w.forEach(x => GIFTS.push(x.label)); } const pk = p => (g.data.find(x => x.period === p) || {}).label || ''; S.freeGift = pk('free'); S.monthGift = pk('month'); } } catch (e) {}
     try { const pr = await sb.from('profiles').select('premium_until').eq('id', S.uid).maybeSingle(); S.premium = !!(pr.data && pr.data.premium_until && new Date(pr.data.premium_until) > new Date()); } catch (e) {}
   S.err = (m.error || p.error || b.error) ? 'Connexion impossible. Vérifie ton réseau puis réessaie.' : '';
 }
@@ -279,7 +280,7 @@ const V = {
     let h = head + (S.err ? '<div class="err">' + esc(S.err) + '</div>' : '') + '<h2>Matchs du jour</h2>';
     h += today.length ? '<div class="list">' + today.map(matchCard).join('') + '</div>' : '<div class="empty">Pas de match aujourd\'hui' + (S.follow.length ? ' dans tes ligues' : '') + '.</div>';
     if (later.length) h += '<h2>Prochains jours</h2><div class="list">' + later.map(m => '<div class="lg" style="margin-top:4px">' + esc(dayLabel(m.kickoff)) + '</div>' + matchCard(m)).join('') + '</div>';
-    h += '<h2>Top 3 du mois</h2>' + (S.board.length ? '<div class="list">' + boardRows(S.board.slice(0, 3)) + '</div>' : '<div class="empty">Le classement va apparaître dès les premiers points.</div>');
+        h += '<h2>Top 3 de la semaine</h2>' + (S.board.length ? '<div class="list">' + boardRows(S.board.slice(0, 3)) + '</div>' : '<div class="empty">Le classement va apparaître dès les premiers points.</div>');
     return h;
   },
   leagues() {
@@ -307,8 +308,10 @@ const V = {
                   '<div class="note">10 points pour le bon gagnant, 20 points pour le score exact. Tu peux changer ton pronostic jusqu\'au coup d\'envoi.' + (S.premium ? ' Pronostics illimités : actif.' : ' Pronostics gratuits aujourd\'hui : ' + Math.max(0, 3 - (S.myPreds || []).filter(p => sameDay(p.created_at, new Date())).length) + ' sur 3.') + '</div>';
   },
   rank() {
-    return '<h1 style="font-size:2rem">Classement de ' + esc(monthLabel()) + '</h1><div class="note">Remise à zéro le 1er du mois, dans ' + daysLeft() + ' jour' + (daysLeft() > 1 ? 's' : '') + '.</div>' +
-      '<h2>Les cadeaux</h2><div class="card">' + GIFTS.map((g, i) => '<div class="gift"><b class="r' + (i + 1) + '">' + (i + 1) + '</b><div>' + esc(g) + '</div></div>').join('') + '</div>' +
+        return '<h1 style="font-size:2rem">Classement de la semaine</h1><div class="note">Remise à zéro chaque lundi, dans ' + daysLeft() + ' jour' + (daysLeft() > 1 ? 's' : '') + '.</div>' +
+      '<h2>Les cadeaux de la semaine</h2><div class="card">' + GIFTS.map((g, i) => '<div class="gift"><b class="r' + (i + 1) + '">' + (i + 1) + '</b><div>' + esc(g) + '</div></div>').join('') + '</div>' +
+      (S.freeGift ? '<div class="note">Meilleur joueur gratuit de la semaine : ' + esc(S.freeGift) + '</div>' : '') +
+      (S.monthGift ? '<div class="note">Grand prix du mois : ' + esc(S.monthGift) + '</div>' : '') +
       '<h2>Les joueurs</h2>' + (S.board.length ? '<div class="list">' + boardRows(S.board) + '</div>' : '<div class="empty">Aucun joueur pour le moment.</div>');
   },
   me() {
@@ -317,7 +320,7 @@ const V = {
     if (me && pts > 0) gain = me.rank <= 3 ? 'Si le mois finissait maintenant, tu gagnerais : ' + GIFTS[me.rank - 1] + '.' : 'Continue, le Top 3 est proche.';
     const hist = (S.myPreds || []).slice(0, 15).map(p => { const m = p.matches || {}; const done = m.home_score != null; return '<div class="card" style="padding:10px 14px"><div class="name">' + esc(m.home) + ' - ' + esc(m.away) + '</div><div class="lg">Prono ' + p.pick + ' · ' + p.home_pred + '-' + p.away_pred + (done ? ' · Résultat ' + m.home_score + '-' + m.away_score + ' · +' + (p.points || 0) + ' pts' : ' · en attente') + '</div></div>'; }).join('');
     return '<h1 style="font-size:2rem">Mon profil</h1><div class="card" style="margin-top:14px"><div class="lg">Nom du joueur</div><div class="name" style="font-size:1.3rem">' + esc(S.user) + '</div></div>' +
-      '<div class="stats" style="margin-top:10px"><div class="card"><div class="lg">Points ce mois</div><div class="big">' + pts + '</div></div><div class="card"><div class="lg">Classement</div><div class="big">' + pos + '</div></div></div>' +
+          if (me && pts > 0) gain = me.rank <= 3 ? 'Si la semaine finissait maintenant, tu gagnerais : ' + GIFTS[me.rank - 1] + '.' : 'Continue, le Top 3 est proche.';
       '<h2>Mes gains</h2><div class="card">' + esc(gain) + '</div>' +
       '<h2>Mes pronostics</h2>' + (hist ? '<div class="list">' + hist + '</div>' : '<div class="empty">Aucun pronostic pour le moment.</div>') +
       '<button class="btn alt" data-act="logout">Me déconnecter</button>';
@@ -330,7 +333,7 @@ V.pay = function () {
   const msg = 'Bonjour, je veux les pronostics illimités FOOT GAME 242. Mon nom de joueur : ' + S.user + '. J\'ai envoyé 500 F.';
   return '<h1 style="font-size:2rem">Pronostics illimités</h1>' +
     '<div class="card" style="margin-top:14px"><div class="lg">Tes 3 pronostics gratuits du jour sont utilisés</div>' +
-    '<div class="big">500 F</div><div class="note" style="margin-top:6px">Pronostics illimités pendant 30 jours.</div></div>' +
+        '<div class="big">500 F</div><div class="note" style="margin-top:6px">Pronostics illimités pendant 7 jours.</div></div>' +
     '<h2>Comment payer</h2><div class="card">1. Envoie <b>500 F</b> par Mobile Money au <b>' + PAY_NUMBER + '</b>.<br>2. Touche le bouton ci-dessous et envoie-nous ton message sur WhatsApp.<br>3. On active ton compte rapidement.</div>' +
     '<a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/242066300620?text=' + encodeURIComponent(msg) + '">Envoyer la preuve sur WhatsApp</a>' +
     '<button class="btn alt" data-act="tab" data-tab="home">Retour aux matchs</button>';
