@@ -320,7 +320,7 @@ const V = {
     if (me && pts > 0) gain = me.rank <= 3 ? 'Si le mois finissait maintenant, tu gagnerais : ' + GIFTS[me.rank - 1] + '.' : 'Continue, le Top 3 est proche.';
     const hist = (S.myPreds || []).slice(0, 15).map(p => { const m = p.matches || {}; const done = m.home_score != null; return '<div class="card" style="padding:10px 14px"><div class="name">' + esc(m.home) + ' - ' + esc(m.away) + '</div><div class="lg">Prono ' + p.pick + ' · ' + p.home_pred + '-' + p.away_pred + (done ? ' · Résultat ' + m.home_score + '-' + m.away_score + ' · +' + (p.points || 0) + ' pts' : ' · en attente') + '</div></div>'; }).join('');
     return '<h1 style="font-size:2rem">Mon profil</h1><div class="card" style="margin-top:14px"><div class="lg">Nom du joueur</div><div class="name" style="font-size:1.3rem">' + esc(S.user) + '</div></div>' +
-          if (me && pts > 0) gain = me.rank <= 3 ? 'Si la semaine finissait maintenant, tu gagnerais : ' + GIFTS[me.rank - 1] + '.' : 'Continue, le Top 3 est proche.';
+                   if (me && pts > 0) gain = me.rank <= 3 ? 'Si la semaine finissait maintenant, tu gagnerais : ' + GIFTS[me.rank - 1] + '.' : 'Continue, le Top 3 est proche.';
       '<h2>Mes gains</h2><div class="card">' + esc(gain) + '</div>' +
       '<h2>Mes pronostics</h2>' + (hist ? '<div class="list">' + hist + '</div>' : '<div class="empty">Aucun pronostic pour le moment.</div>') +
       '<button class="btn alt" data-act="logout">Me déconnecter</button>';
