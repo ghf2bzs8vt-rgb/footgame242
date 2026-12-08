@@ -332,6 +332,63 @@ V.pay = function () {
     '<a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/242066300620?text=' + encodeURIComponent(msg) + '">Envoyer la preuve sur WhatsApp</a>' +
     '<button class="btn alt" data-act="tab" data-tab="home">Retour aux matchs</button>';
 };
+S.pay = { phone: '', provider: 'MTN', status: '', msg: '' };
+let payTimer = null;
+V.pay = function () {
+  const p = S.pay;
+  let h = '<h1 style="font-size:2rem">Pronostics illimités</h1>';
+  if (p.status === 'success') {
+    return h + '<div class="card" style="margin-top:14px"><div class="big">Merci !</div><div class="note" style="margin-top:8px">Paiement reçu. Tes pronostics sont illimités pendant 7 jours.</div></div>' +
+      '<button class="btn" data-act="tab" data-tab="home">Retour aux matchs</button>';
+  }
+  if (p.status === 'pending') {
+    return h + '<div class="card" style="margin-top:14px"><div class="lg">Paiement en cours</div><div class="name" style="margin-top:6px">Regarde ton téléphone et confirme avec ton code Mobile Money. Cela peut prendre jusqu\'à 2 minutes. Ne ferme pas cette page.</div></div>';
+  }
+  return h + '<div class="card" style="margin-top:14px"><div class="lg">Tes 3 pronostics gratuits du jour sont utilisés</div>' +
+    '<div class="big">500 F</div><div class="note" style="margin-top:6px">Pronostics illimités pendant 7 jours.</div></div>' +
+    (p.msg ? '<div class="err">' + esc(p.msg) + '</div>' : '') +
+    '<h2>Ton opérateur</h2><div class="chips" style="justify-content:flex-start">' +
+    [['MTN', 'MTN MoMo'], ['AIRTEL', 'Airtel Money']].map(([k, l]) => '<button class="chip" data-act="prov" data-p="' + k + '" aria-pressed="' + (p.provider === k) + '">' + l + '</button>').join('') + '</div>' +
+    '<label class="field lg" for="ph">Ton numéro Mobile Money</label><input class="search" id="ph" type="tel" inputmode="numeric" maxlength="14" placeholder="exemple : 066123456" value="' + esc(p.phone) + '">' +
+    '<button class="btn" data-act="payGo">Payer 500 F</button>' +
+    '<button class="btn alt" data-act="tab" data-tab="home">Retour aux matchs</button>' +
+    '<div class="note">Tu recevras une demande de paiement sur ton téléphone. Un souci ? Écris-nous sur <a href="https://wa.me/242066300620" target="_blank" rel="noopener" style="color:var(--yel)">WhatsApp</a>.</div>';
+};
+function stopPay() { if (payTimer) clearInterval(payTimer); payTimer = null; }
+function startPay() {
+  stopPay(); let n = 0;
+  payTimer = setInterval(async () => {
+    n++;
+    let st = '';
+    try { const r = await sb.rpc('check_payment'); st = (r.data && r.data.status) || ''; } catch (e) {}
+    const p = S.pay;
+    if (st === 'success') {
+      stopPay(); p.status = 'success'; p.msg = '';
+      await refresh(); toast('Paiement reçu. Pronostics illimités !'); render();
+    } else if (st === 'failed' || st === 'cancelled') {
+      stopPay(); p.status = ''; p.msg = 'Le paiement n\'a pas abouti. Tu peux réessayer.'; render();
+    } else if (n > 40) {
+      stopPay(); p.status = ''; p.msg = 'Pas de confirmation reçue. Si tu as été débité, écris-nous sur WhatsApp.'; render();
+    }
+  }, 5000);
+}
+document.addEventListener('input', e => { if (e.target.id === 'ph') S.pay.phone = e.target.value; });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act="prov"],[data-act="payGo"]'); if (!b || b.disabled) return;
+  const p = S.pay;
+  if (b.dataset.act === 'prov') { p.provider = b.dataset.p; render(); return; }
+  const input = $('#ph'); const ph = ((input ? input.value : p.phone) || '').replace(/\D/g, '');
+  p.phone = ph;
+  if (ph.length < 9) { p.msg = 'Entre ton numéro Mobile Money (9 chiffres, par exemple 066123456).'; render(); return; }
+  b.disabled = true; b.textContent = 'Un instant…';
+  const { error } = await sb.rpc('start_payment', { p_phone: ph, p_provider: p.provider });
+  if (error) {
+    const m = String(error.message);
+    p.msg = /PAIEMENT_EN_COURS/.test(m) ? 'Un paiement est déjà en cours. Regarde ton téléphone ou attends 3 minutes.' : /PHONE_INVALIDE/.test(m) ? 'Numéro invalide. Exemple : 066123456.' : 'Impossible de lancer le paiement pour le moment. Réessaie dans un instant.';
+    render(); return;
+  }
+  p.status = 'pending'; p.msg = ''; render(); startPay();
+});
 function authScreen() {
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
