@@ -389,6 +389,111 @@ document.addEventListener('click', async e => {
   }
   p.status = 'pending'; p.msg = ''; render(); startPay();
 });
+/* ===== FOOT GAME 242 : grandes ligues, parrainage, code de secours ===== */
+const TOP = ['UEFA Champions League', 'Angleterre - Premier League', 'Espagne - La Liga', 'Italie - Serie A', 'Allemagne - Bundesliga', 'France - Ligue 1', 'UEFA Europa League', 'Coupe du monde FIFA', 'Coupe d\'Afrique des nations (CAN)', 'CAF Champions League', 'Portugal - Primeira Liga', 'Pays-Bas - Eredivisie', 'Brésil - Série A', 'Arabie saoudite - Saudi Pro League', 'États-Unis - MLS'];
+const topRank = k => PIN.includes(k) ? -1 : (TOP.indexOf(k) < 0 ? 99 : TOP.indexOf(k));
+LG.sort((a, b) => topRank(a.k) - topRank(b.k));
+try { if (!localStorage.getItem(KEY)) { S.follow = PIN.concat(TOP); } } catch (e) {}
+visibleMatches = function () {
+  const l = S.follow.length ? S.matches.filter(m => S.follow.includes(m.league)) : S.matches;
+  return l.slice().sort((a, b) => (new Date(a.kickoff).toDateString() === new Date(b.kickoff).toDateString() ? 0 : new Date(a.kickoff) - new Date(b.kickoff)) || (topRank(a.league) - topRank(b.league)) || (new Date(a.kickoff) - new Date(b.kickoff)));
+};
+leagueList = function () {
+  const q = S.q.trim().toLowerCase();
+  const rows = LG.filter(l => !q || (l.c + ' ' + l.n).toLowerCase().includes(q)).map(l =>
+    '<label class="lgrow"><input type="checkbox" data-k="' + esc(l.k) + '"' + (S.follow.includes(l.k) ? ' checked' : '') + '><span><b>' + esc(l.n) + '</b><small>' + esc(l.c) + (PIN.includes(l.k) ? ' · football congolais' : (TOP.includes(l.k) ? ' · grande ligue' : '')) + '</small></span></label>').join('');
+  $('#lglist').innerHTML = '<div class="lg" style="margin:12px 0 4px">' + S.follow.length + ' ligue(s) suivie(s)</div>' + (rows || '<div class="empty">Aucune ligue trouvée.</div>');
+};
+
+/* --- Parrainage --- */
+try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[a-z0-9_]{3,20}$/i.test(r)) localStorage.setItem('fg-ref', r.toLowerCase()); } catch (e) {}
+const getRef = () => { try { return localStorage.getItem('fg-ref') || ''; } catch (e) { return ''; } };
+{
+  const baseUp = sb.auth.signUp.bind(sb.auth);
+  sb.auth.signUp = async function (o) {
+    const el = document.querySelector('#ref'); const r = ((el && el.value) || getRef()).trim().toLowerCase();
+    if (r && /^[a-z0-9_]{3,20}$/.test(r)) { o.options = o.options || {}; o.options.data = Object.assign({}, o.options.data, { ref: r }); }
+    const res = await baseUp(o);
+    if (res && res.data && res.data.session) { try { const c = await sb.rpc('make_recovery_code'); if (c.data) S.recovery = c.data; } catch (e) {} }
+    return res;
+  };
+  const baseRefresh = refresh;
+  refresh = async function () {
+    await baseRefresh();
+    try { const r = await sb.from('profiles').select('referral_paid').eq('referred_by', S.uid); S.refs = r.data || []; } catch (e) { S.refs = []; }
+  };
+}
+
+/* --- Ecrans : connexion, code oublié, code de secours --- */
+{
+  const baseAuth = authScreen;
+  authScreen = function () {
+    if (S.mode === 'forgot') {
+      return head + '<h2>Code oublié</h2>' + (S.err ? '<div class="err">' + esc(S.err) + '</div>' : '') +
+        '<div class="note">Entre ton nom de joueur, ton code de secours (reçu à la création du compte) et choisis un nouveau code à 6 chiffres.</div>' +
+        '<label class="field lg" for="fu">Ton nom de joueur</label><input class="search" id="fu" autocapitalize="none" maxlength="20">' +
+        '<label class="field lg" for="fr">Ton code de secours</label><input class="search" id="fr" autocapitalize="characters" maxlength="9" placeholder="XXXX-XXXX">' +
+        '<label class="field lg" for="fn">Nouveau code secret (6 chiffres)</label><input class="search" id="fn" type="password" inputmode="numeric" maxlength="6" placeholder="••••••">' +
+        '<button class="btn" data-act="forgotGo">Changer mon code</button><button class="btn alt" data-act="backLogin">Retour</button>';
+    }
+    let h = baseAuth();
+    if (S.mode === 'signup') h = h.replace('<div class="note">', '<label class="field lg" for="ref">Code d\'un ami (facultatif)</label><input class="search" id="ref" autocapitalize="none" maxlength="20" value="' + esc(getRef()) + '" placeholder="nom de ton ami"><div class="note">');
+    else h = h.replace('<button class="btn alt" data-act="mode">', '<button class="btn alt" data-act="forgot">J\'ai oublié mon code</button><button class="btn alt" data-act="mode">');
+    return h;
+  };
+  V.recovery = function () {
+    return head + '<h2>Ton code de secours</h2><div class="note">Note-le ou fais une capture d\'écran. Si tu oublies ton code secret, il te permettra d\'en choisir un nouveau tout seul. Il ne sera plus affiché.</div>' +
+      '<div class="card" style="text-align:center;font-size:32px;font-weight:800;letter-spacing:3px;margin:16px 0">' + esc(S.recovery) + '</div>' +
+      '<button class="btn" data-act="recOk">J\'ai noté mon code</button>';
+  };
+  const baseRender = render;
+  render = function () {
+    if (S.uid && S.recovery && !S.booting) { $('#main').innerHTML = V.recovery(); $('#nav').innerHTML = ''; return; }
+    baseRender();
+  };
+  const baseMe = V.me;
+  V.me = function () {
+    let h = baseMe().replace(/<button class="btn alt" data-act="chcode">[^<]*<\/button>/, '');
+    const refs = S.refs || [], paid = refs.filter(x => x.referral_paid).length;
+    const link = location.origin + location.pathname + '?ref=' + encodeURIComponent(S.user);
+    const txt = 'Joue avec moi à FOOT GAME 242 : devine les scores et gagne des cadeaux ! Mon code ami : ' + S.user + ' ' + link;
+    const box = '<div class="card" style="margin:14px 0"><b>Invite tes amis</b><div class="note">Chaque ami qui fait 3 pronostics te donne 1 jour de premium gratuit (jusqu\'à 7 jours).</div>' +
+      '<div class="note">Amis invités : ' + refs.length + ' · récompenses reçues : ' + Math.min(paid, 7) + '</div>' +
+      '<a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">Inviter par WhatsApp</a></div>' +
+      '<button class="btn alt" data-act="changecode">Changer mon code secret</button><button class="btn alt" data-act="recNew">Générer un nouveau code de secours</button>';
+    return h.replace('<button class="btn alt" data-act="logout">', box + '<button class="btn alt" data-act="logout">');
+  };
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'forgot') { S.mode = 'forgot'; S.err = ''; render(); }
+  else if (a === 'backLogin') { S.mode = 'login'; S.err = ''; render(); }
+  else if (a === 'forgotGo') {
+    const u = ($('#fu').value || '').trim().toLowerCase(), r = ($('#fr').value || '').trim(), n = ($('#fn').value || '').trim();
+    if (!u || !r) { S.err = 'Remplis ton nom et ton code de secours.'; render(); return; }
+    if (!/^\d{6}$/.test(n)) { S.err = 'Le nouveau code doit avoir exactement 6 chiffres.'; render(); return; }
+    b.disabled = true;
+    const { data, error } = await sb.rpc('reset_code', { p_username: u, p_recovery: r, p_new: n });
+    if (error) { S.err = 'Connexion impossible. Réessaie.'; render(); return; }
+    if (data === 'BLOQUE') S.err = 'Trop d\'essais. Réessaie dans 1 heure.';
+    else if (data === 'INVALIDE') S.err = 'Nom ou code de secours incorrect.';
+    else if (data === 'FORMAT') S.err = 'Le nouveau code doit avoir 6 chiffres.';
+    else {
+      const res = await sb.auth.signInWithPassword({ email: emailOf(u), password: n });
+      if (res.error) { S.err = 'Code changé. Connecte-toi avec ton nouveau code.'; S.mode = 'login'; render(); return; }
+      S.err = ''; S.mode = 'login'; S.recovery = data; await onLogged(res.data.user); S.tab = 'home'; render(); return;
+    }
+    render();
+  }
+  else if (a === 'recOk') { S.recovery = null; S.tab = 'home'; render(); }
+  else if (a === 'recNew') { const { data } = await sb.rpc('make_recovery_code'); if (data) { S.recovery = data; render(); } else toast('Impossible pour le moment'); }
+  else if (a === 'changecode') {
+    const c = (prompt('Choisis un nouveau code secret de 6 chiffres :') || '').trim(); if (!c) return;
+    if (!/^\d{6}$/.test(c)) { toast('Le code doit avoir exactement 6 chiffres'); return; }
+    const { error } = await sb.auth.updateUser({ password: c });
+    toast(error ? 'Impossible de changer le code pour le moment' : 'Code changé. Retiens-le bien !');
+  }
+});
 function authScreen() {
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
