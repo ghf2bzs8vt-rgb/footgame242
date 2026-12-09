@@ -494,6 +494,49 @@ document.addEventListener('click', async e => {
     toast(error ? 'Impossible de changer le code pour le moment' : 'Code changé. Retiens-le bien !');
   }
 });
+/* ===== Numéro de téléphone (pour contacter les gagnants) ===== */
+const normPhone = v => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('00242')) d = d.slice(2); if (d.length === 9 && d[0] === '0') d = '242' + d; return /^242\d{9}$/.test(d) ? d : ''; };
+{
+  const baseUp2 = sb.auth.signUp;
+  sb.auth.signUp = async function (o) {
+    const el = document.querySelector('#wa'); const ph = normPhone(el && el.value);
+    if (!ph) return { data: { user: null, session: null }, error: { message: 'Numéro de téléphone invalide (exemple : 06 123 4567)' } };
+    o.options = o.options || {}; o.options.data = Object.assign({}, o.options.data, { phone: ph });
+    return baseUp2(o);
+  };
+  const baseAuth2 = authScreen;
+  authScreen = function () {
+    let h = baseAuth2();
+    if (S.mode === 'signup') h = h.replace('<label class="field lg" for="ref">', '<label class="field lg" for="wa">Ton numéro WhatsApp / mobile</label><input class="search" id="wa" type="tel" inputmode="tel" maxlength="16" placeholder="exemple : 06 123 4567"><div class="note">Utilisé uniquement pour t\'envoyer ton cadeau si tu gagnes. Il n\'est jamais affiché aux autres joueurs.</div><label class="field lg" for="ref">');
+    return h;
+  };
+  V.phone = function () {
+    return head + '<h2>Ton numéro</h2><div class="note">Pour t\'envoyer ton cadeau si tu gagnes, on a besoin de ton numéro WhatsApp / mobile. Il reste privé.</div>' +
+      (S.err ? '<div class="err">' + esc(S.err) + '</div>' : '') +
+      '<input class="search" id="wa2" type="tel" inputmode="tel" maxlength="16" placeholder="exemple : 06 123 4567">' +
+      '<button class="btn" data-act="phoneSave">Enregistrer</button><button class="btn alt" data-act="phoneSkip">Plus tard</button>';
+  };
+  const baseRef2 = refresh;
+  refresh = async function () {
+    await baseRef2();
+    try { const r = await sb.rpc('has_phone'); S.hasPhone = r.error ? true : !!r.data; } catch (e) { S.hasPhone = true; }
+  };
+  const baseRender2 = render;
+  render = function () {
+    if (S.uid && !S.booting && !S.recovery && S.hasPhone === false && !S.skipPhone) { $('#main').innerHTML = V.phone(); $('#nav').innerHTML = ''; return; }
+    baseRender2();
+  };
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'phoneSkip') { S.skipPhone = true; S.err = ''; render(); }
+  else if (a === 'phoneSave') {
+    const ph = normPhone($('#wa2').value);
+    if (!ph) { S.err = 'Numéro invalide (exemple : 06 123 4567).'; render(); return; }
+    const { data } = await sb.rpc('set_phone', { p_phone: ph });
+    if (data) { S.hasPhone = true; S.err = ''; toast('Numéro enregistré'); render(); } else { S.err = 'Impossible d\'enregistrer. Réessaie.'; render(); }
+  }
+});
 function authScreen() {
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
