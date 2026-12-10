@@ -306,7 +306,7 @@ const V = {
     return '<h1 style="font-size:2rem">Classement de la semaine</h1><div class="note">Remise à zéro chaque lundi, dans ' + daysLeft() + ' jour' + (daysLeft() > 1 ? 's' : '') + '.</div>' +
       '<h2>Les cadeaux de la semaine</h2><div class="card">' + GIFTS.map((g, i) => '<div class="gift"><b class="r' + (i + 1) + '">' + (i + 1) + '</b><div>' + esc(g) + '</div></div>').join('') + '</div>' +
       (S.freeGift ? '<div class="note">Meilleur joueur gratuit de la semaine : ' + esc(S.freeGift) + '</div>' : '') +
-      (S.monthGift ? '<div class="note">Grand prix du mois : ' + esc(S.monthGift) + '</div>' : '') +
+            '' +
       '<h2>Les joueurs</h2>' + (S.board.length ? '<div class="list">' + boardRows(S.board) + '</div>' : '<div class="empty">Aucun joueur pour le moment.</div>');
   },
   me() {
