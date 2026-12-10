@@ -537,6 +537,38 @@ document.addEventListener('click', async e => {
     if (data) { S.hasPhone = true; S.err = ''; toast('Numéro enregistré'); render(); } else { S.err = 'Impossible d\'enregistrer. Réessaie.'; render(); }
   }
 });
+/* ===== Règles et conditions ===== */
+V.rules = function () {
+  const g = (typeof GIFTS !== 'undefined' && GIFTS.length) ? GIFTS : [];
+  const gifts = g.length ? '<ul>' + g.slice(0, 3).map((x, i) => '<li><b>' + (i + 1) + (i ? 'e' : 'er') + ' :</b> ' + esc(x) + '</li>').join('') + '</ul>' : '';
+  const sec = (t, body) => '<div class="card" style="margin:10px 0"><b>' + t + '</b><div class="note" style="margin-top:6px;line-height:1.5">' + body + '</div></div>';
+  return head + '<h2>Règles du jeu</h2>' +
+    sec('Comment jouer', 'Choisis un match, donne le résultat (1, X ou 2) et le score exact avant le coup d\'envoi. Tu peux changer ton pronostic tant que le match n\'a pas commencé.') +
+    sec('Les points', '10 points pour le bon résultat (victoire ou nul). 20 points au total si tu trouves aussi le score exact.') +
+    sec('Gratuit et premium', 'Tu as 3 pronostics gratuits par jour. Le premium (500 F pour 7 jours) donne des pronostics illimités. Un paiement confirmé n\'est pas remboursable.') +
+    sec('Classement et cadeaux', 'Le classement va du lundi au dimanche. Les 3 premiers de la semaine gagnent un cadeau, qui change chaque semaine :' + gifts + 'Un grand cadeau est aussi offert chaque mois.') +
+    sec('Recevoir ton cadeau', 'Les gagnants sont contactés par WhatsApp ou appel, au numéro donné à l\'inscription. Garde-le à jour dans ton profil. Sans réponse sous 7 jours, le cadeau peut être remis au joueur suivant.') +
+    sec('Parrainage', 'Chaque ami invité qui fait 3 pronostics te donne 1 jour de premium gratuit, jusqu\'à 7 jours au total.') +
+    sec('Fair-play', 'Un seul compte par personne. Les comptes multiples ou tricheurs sont supprimés et perdent leurs cadeaux. Les décisions de l\'organisateur sont définitives.') +
+    sec('Ton numéro et ton code', 'Ton numéro ne sert qu\'à te remettre ton cadeau et n\'est jamais montré aux autres joueurs. Ne donne jamais ton code secret à personne.') +
+    '<button class="btn alt" data-act="rulesBack">Retour</button>';
+};
+{
+  const baseMe3 = V.me;
+  V.me = function () {
+    return baseMe3().replace('<button class="btn alt" data-act="logout">', '<button class="btn alt" data-act="rules">Règles et conditions</button><button class="btn alt" data-act="logout">');
+  };
+  const baseAuth3 = authScreen;
+  authScreen = function () {
+    let h = baseAuth3();
+    if (S.mode === 'signup') h = h.replace('<button class="btn" id="abtn"', '<div class="note">En créant ton compte, tu acceptes les règles du jeu (visibles dans l\'onglet Moi).</div><button class="btn" id="abtn"');
+    return h;
+  };
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'rules') go('rules'); else if (a === 'rulesBack') go('me');
+});
 function authScreen() {
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
