@@ -626,6 +626,23 @@ document.addEventListener('click', async e => {
     GIFTS.length = 0; v.forEach(x => GIFTS.push(x)); toast('Cadeaux enregistrés'); render();
   }
 });
+/* ===== Accueil : match du jour, compte à rebours, défier ses amis ===== */
+{
+  const baseHome = V.home;
+  V.home = function () {
+    let h = baseHome();
+    const now = new Date();
+    const nextMon = new Date(now); nextMon.setHours(0, 0, 0, 0); nextMon.setDate(nextMon.getDate() + ((8 - nextMon.getDay()) % 7 || 7));
+    const ms = Math.max(0, nextMon - now), dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5);
+    const star = visibleMatches().find(m => sameDay(m.kickoff, now) && !started(m) && topRank(m.league) < 99);
+    const me = (typeof myRow === 'function') ? myRow() : null;
+    const txt = (me && me.points > 0 ? 'Je suis n°' + me.rank + ' avec ' + me.points + ' points cette semaine sur FOOT GAME 242 ! ' : 'Je joue à FOOT GAME 242 : devine les scores et gagne des cadeaux ! ') + 'Viens me battre : ' + location.origin + location.pathname + '?ref=' + encodeURIComponent(S.user);
+    const box = '<div class="card" style="margin:10px 0"><div class="note">Fin du classement de la semaine dans <b>' + dd + ' j ' + hh + ' h</b></div>' +
+      (star ? '<div style="margin-top:8px"><b>À ne pas rater :</b> ' + esc(star.home) + ' - ' + esc(star.away) + ' · ' + hhmm(star.kickoff) + '<button class="btn" style="margin-top:8px" data-act="open" data-id="' + esc(star.id) + '">Pronostiquer ce match</button></div>' : '') +
+      '<a class="btn alt" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="https://wa.me/?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">Défier mes amis sur WhatsApp</a></div>';
+    return h.replace('<h2>Matchs du jour</h2>', box + '<h2>Matchs du jour</h2>');
+  };
+}
 function authScreen() {
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
