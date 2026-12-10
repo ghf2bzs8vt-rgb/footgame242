@@ -569,6 +569,63 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
   if (a === 'rules') go('rules'); else if (a === 'rulesBack') go('me');
 });
+/* ===== Page Admin ===== */
+S.adm = null; S.admWeek = 1; S.isAdmin = false;
+async function loadAdmin() {
+  S.adm = { loading: true }; if (S.tab === 'admin') render();
+  try {
+    const [w, s, p] = await Promise.all([sb.rpc('admin_winners', { p_weeks_back: S.admWeek }), sb.rpc('admin_stats'), sb.rpc('admin_payments')]);
+    S.adm = { win: w.data || [], stats: s.data || {}, pays: p.data || [], err: (w.error || s.error || p.error) ? 'Accès refusé ou erreur.' : '' };
+  } catch (e) { S.adm = { win: [], stats: {}, pays: [], err: 'Connexion impossible.' }; }
+  if (S.tab === 'admin') render();
+}
+V.admin = function () {
+  const a = S.adm || { loading: true };
+  const sec = (t, b) => '<div class="card" style="margin:10px 0"><b>' + t + '</b><div style="margin-top:8px">' + b + '</div></div>';
+  let h = head + '<h2>Admin</h2>';
+  if (a.loading) return h + '<div class="empty">Chargement…</div>';
+  if (a.err) h += '<div class="err">' + esc(a.err) + '</div>';
+  const st = a.stats || {};
+  h += sec('Chiffres du jeu', '<div class="note">Joueurs inscrits : <b>' + (st.players || 0) + '</b> (dont ' + (st.with_phone || 0) + ' avec numéro)<br>Pronostics aujourd\'hui : <b>' + (st.preds_today || 0) + '</b><br>Joueurs premium en cours : <b>' + (st.premium || 0) + '</b><br>Paiements réussis : <b>' + (st.paid || 0) + '</b></div>');
+  const rows = (a.win || []).map(x => {
+    const ph = x.phone ? String(x.phone).replace(/\D/g, '') : '';
+    const msg = 'Bravo ' + x.username + ' ! Tu es n°' + x.rank + ' du classement FOOT GAME 242. Tu as gagné un cadeau, on te l\'envoie !';
+    return '<div class="note" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:6px 0"><span><b>' + x.rank + '. ' + esc(x.username) + '</b>' + (x.points != null ? ' · ' + esc(x.points) + ' pts' : '') + '<br>' + (ph ? '+' + esc(ph) : '<i>pas de numéro</i>') + '</span>' +
+      (ph ? '<a class="btn" style="padding:8px 12px;text-decoration:none;white-space:nowrap" href="https://wa.me/' + ph + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</div>';
+  }).join('');
+  h += sec('Top 10 ' + (S.admWeek === 1 ? 'de la semaine dernière' : 'de cette semaine'), (rows || '<div class="note">Aucun joueur classé.</div>') + '<button class="btn alt" data-act="admWeek">' + (S.admWeek === 1 ? 'Voir cette semaine' : 'Voir la semaine dernière') + '</button>');
+  const pays = (a.pays || []).map(x => '<div class="note" style="margin:4px 0">' + esc((x.at || '').slice(0, 16).replace('T', ' ')) + ' · <b>' + esc(x.username || '?') + '</b> · ' + esc(x.provider || '') + ' · ' + esc(x.status || '') + '</div>').join('');
+  h += sec('Derniers paiements', pays || '<div class="note">Aucun paiement.</div>');
+  const g = GIFTS;
+  h += sec('Cadeaux de cette semaine', '<input class="search" id="g1" maxlength="80" value="' + esc(g[0] || '') + '"><input class="search" id="g2" maxlength="80" value="' + esc(g[1] || '') + '"><input class="search" id="g3" maxlength="80" value="' + esc(g[2] || '') + '"><div class="note">Le lundi suivant, ils changent tout seuls selon ton programme.</div><button class="btn" data-act="admGifts">Enregistrer les cadeaux</button>');
+  return h + '<button class="btn alt" data-act="admRefresh">Actualiser</button><button class="btn alt" data-act="admBack">Retour</button>';
+};
+{
+  const baseRef3 = refresh;
+  refresh = async function () {
+    await baseRef3();
+    try { const r = await sb.rpc('is_admin'); S.isAdmin = !r.error && r.data === true; } catch (e) { S.isAdmin = false; }
+  };
+  const baseMe4 = V.me;
+  V.me = function () {
+    const h = baseMe4();
+    return S.isAdmin ? h.replace('<button class="btn alt" data-act="logout">', '<button class="btn" data-act="admin">Page Admin</button><button class="btn alt" data-act="logout">') : h;
+  };
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'admin') { go('admin'); loadAdmin(); }
+  else if (a === 'admBack') go('me');
+  else if (a === 'admRefresh') loadAdmin();
+  else if (a === 'admWeek') { S.admWeek = S.admWeek === 1 ? 0 : 1; loadAdmin(); }
+  else if (a === 'admGifts') {
+    const v = ['#g1', '#g2', '#g3'].map(s => ($(s).value || '').trim());
+    if (v.some(x => !x)) { toast('Remplis les 3 cadeaux'); return; }
+    const { data, error } = await sb.rpc('admin_set_gifts', { p_r1: v[0], p_r2: v[1], p_r3: v[2] });
+    if (error || !data) { toast('Impossible d\'enregistrer'); return; }
+    GIFTS.length = 0; v.forEach(x => GIFTS.push(x)); toast('Cadeaux enregistrés'); render();
+  }
+});
 function authScreen() {
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
