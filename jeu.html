@@ -670,6 +670,69 @@ function streakDays() {
     return h.replace('<h2>Matchs du jour</h2>', html + '<h2>Matchs du jour</h2>');
   };
 }
+/* ===== Paiement manuel (en attendant OpenPay) + activation depuis la page Admin ===== */
+{
+  const basePay = V.pay;
+  V.pay = function () {
+    const h = basePay();
+    if (S.pay && (S.pay.status === 'success' || S.pay.status === 'pending')) return h;
+    const msg = 'Bonjour, je veux les pronostics illimités FOOT GAME 242. Mon nom de joueur : ' + S.user + '. J\'ai envoyé 500 F.';
+    const box = '<h2>Autre moyen de payer</h2><div class="card">1. Envoie <b>500 F</b> par Mobile Money au <b>' + esc(PAY_NUMBER) + '</b>.<br>2. Envoie la preuve sur WhatsApp avec ton nom de joueur.<br>3. Ton compte est activé rapidement.</div>' +
+      '<a class="btn alt" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/242' + esc(PAY_NUMBER.replace(/^0+/, '0').replace(/\D/g, '')) + '?text=' + encodeURIComponent(msg) + '">Envoyer la preuve sur WhatsApp</a>';
+    return h.replace('<button class="btn alt" data-act="tab" data-tab="home">Retour aux matchs</button>', box + '<button class="btn alt" data-act="tab" data-tab="home">Retour aux matchs</button>');
+  };
+  const baseAdmin = V.admin;
+  V.admin = function () {
+    const h = baseAdmin();
+    const box = '<div class="card" style="margin:10px 0"><b>Activer le premium d\'un joueur</b><div style="margin-top:8px"><input class="search" id="gu" autocapitalize="none" maxlength="20" placeholder="nom du joueur"><button class="btn" data-act="admGrant">Activer 7 jours</button><div class="note" id="gres"></div></div></div>';
+    return h.replace('<div class="card" style="margin:10px 0"><b>Chiffres du jeu</b>', box + '<div class="card" style="margin:10px 0"><b>Chiffres du jeu</b>');
+  };
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act="admGrant"]'); if (!b) return;
+  const u = ($('#gu').value || '').trim().toLowerCase(); if (!u) { toast('Écris le nom du joueur'); return; }
+  const { data, error } = await sb.rpc('admin_grant_premium', { p_username: u, p_days: 7 });
+  const r = $('#gres'); if (!r) return;
+  r.textContent = error ? 'Erreur. Réessaie.' : data === 'INCONNU' ? 'Ce joueur n\'existe pas.' : String(data).startsWith('OK') ? 'Premium actif jusqu\'au ' + String(data).slice(3) : 'Impossible.';
+});
+
+/* ===== "J'ai payé" : activation provisoire de 24 h + confirmation par l'admin ===== */
+{
+  const basePay2 = V.pay;
+  V.pay = function () {
+    const h = basePay2();
+    if (S.pay && (S.pay.status === 'success' || S.pay.status === 'pending')) return h;
+    const btn = '<button class="btn" data-act="claimPay">J\'ai payé : activer 24 h tout de suite</button><div class="note">Ton accès complet est confirmé pour 7 jours dès que ton paiement est vérifié. Cette option est disponible une fois par semaine.</div>';
+    return h.replace('<button class="btn alt" data-act="tab" data-tab="home">Retour aux matchs</button>', btn + '<button class="btn alt" data-act="tab" data-tab="home">Retour aux matchs</button>');
+  };
+  const baseLoad = loadAdmin;
+  loadAdmin = async function () {
+    await baseLoad();
+    try { const r = await sb.rpc('admin_claims'); if (S.adm) S.adm.claims = r.data || []; } catch (e) {}
+    if (S.tab === 'admin') render();
+  };
+  const baseAdmin2 = V.admin;
+  V.admin = function () {
+    const h = baseAdmin2();
+    const cl = ((S.adm && S.adm.claims) || []).filter(x => !x.confirmed);
+    const rows = cl.map(x => '<div class="note" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:6px 0"><span><b>' + esc(x.username) + '</b>' + (x.phone ? ' · +' + esc(x.phone) : '') + '<br>' + esc(String(x.at || '').slice(0, 16).replace('T', ' ')) + '</span><button class="btn" style="padding:8px 12px;white-space:nowrap" data-act="admConfirm" data-id="' + esc(x.id) + '">Confirmer +6 j</button></div>').join('');
+    const box = '<div class="card" style="margin:10px 0"><b>Paiements à confirmer (' + cl.length + ')</b><div style="margin-top:8px">' + (rows || '<div class="note">Rien à confirmer.</div>') + '<div class="note">Vérifie dans ton Mobile Money que le joueur a bien envoyé 500 F, puis touche Confirmer. S\'il n\'a rien payé, ne fais rien : il a seulement eu 24 h.</div></div></div>';
+    return h.replace('<div class="card" style="margin:10px 0"><b>Activer le premium', box + '<div class="card" style="margin:10px 0"><b>Activer le premium');
+  };
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'claimPay') {
+    const { data, error } = await sb.rpc('claim_payment');
+    if (error) { toast('Impossible pour le moment'); return; }
+    if (data === 'OK') { await refresh(); toast('Activé pour 24 h. Envoie ta preuve pour avoir les 7 jours.'); go('home'); }
+    else if (data === 'DEJA') toast('Déjà utilisé cette semaine. Envoie ta preuve sur WhatsApp.');
+    else toast('Connecte-toi d\'abord');
+  } else if (a === 'admConfirm') {
+    const { data } = await sb.rpc('admin_confirm_claim', { p_id: Number(b.dataset.id) });
+    toast(data ? 'Confirmé : +6 jours' : 'Déjà traité'); loadAdmin();
+  }
+});
   /* ===== Message de paiement plus clair (en attendant OpenPay) ===== */
 {
   const basePay3 = V.pay;
