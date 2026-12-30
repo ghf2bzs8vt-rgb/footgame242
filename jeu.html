@@ -643,7 +643,34 @@ document.addEventListener('click', async e => {
     return h.replace('<h2>Matchs du jour</h2>', box + '<h2>Matchs du jour</h2>');
   };
 }
-function authScreen() {
+/* ===== Série de jours + rappels premium ===== */
+function streakDays() {
+  const days = new Set((S.myPreds || []).map(p => new Date(p.created_at).toDateString()));
+  const d = new Date(); let n = 0;
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+{
+  const baseHome2 = V.home;
+  V.home = function () {
+    const h = baseHome2();
+    const n = streakDays();
+    const now = new Date();
+    const open = visibleMatches().filter(m => sameDay(m.kickoff, now) && !started(m) && !S.preds[m.id]).length;
+    const free = Math.max(0, 3 - todayCount());
+    let html = '';
+    if (n > 0) html += '<div class="card" style="margin:10px 0"><b>Série : ' + n + ' jour' + (n > 1 ? 's' : '') + ' d\'affilée</b><div class="note">' + (n >= 7 ? 'Une semaine entière, bravo !' : n >= 3 ? 'Beau rythme, continue demain !' : 'Reviens demain pour allonger ta série.') + '</div></div>';
+    else html += '<div class="card" style="margin:10px 0"><b>Lance ta série</b><div class="note">Fais un pronostic chaque jour pour garder ta série.</div></div>';
+    if (!S.premium && open > 0) {
+      const msg = free === 0 ? 'Tu as utilisé tes 3 pronostics gratuits. Il reste ' + open + ' match' + (open > 1 ? 's' : '') + ' aujourd\'hui dans tes ligues.' :
+        open > free ? 'Il reste ' + open + ' matchs aujourd\'hui dans tes ligues. Tu peux en pronostiquer ' + free + ' gratuitement.' : '';
+      if (msg) html += '<div class="card" style="margin:10px 0"><div class="note">' + msg + '</div><div class="note">Le premium (500 F pour 7 jours) enlève la limite : tu pronostiques tous les matchs que tu veux.</div><button class="btn alt" data-act="tab" data-tab="pay">Voir le premium</button></div>';
+    }
+    return h.replace('<h2>Matchs du jour</h2>', html + '<h2>Matchs du jour</h2>');
+  };
+}
+  function authScreen() {
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
     (S.err ? '<div class="err">' + esc(S.err) + '</div>' : '') +
