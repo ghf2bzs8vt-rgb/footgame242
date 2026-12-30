@@ -740,6 +740,23 @@ document.addEventListener('click', async e => {
     return basePay3().replace('Le paiement n&#39;a pas abouti. Tu peux réessayer.', 'Le paiement automatique n&#39;est pas encore disponible. Utilise « Autre moyen de payer » plus bas.');
   };
 }
+/* ===== Correctif : affichage garanti de "Autre moyen de payer" ===== */
+{
+  const basePay4 = V.pay;
+  V.pay = function () {
+    let h = basePay4();
+    if (S.pay && (S.pay.status === 'success' || S.pay.status === 'pending')) return h;
+    if (!h.includes('Autre moyen de payer')) {
+      const msg = 'Bonjour, je veux les pronostics illimités FOOT GAME 242. Mon nom de joueur : ' + S.user + '. J\'ai envoyé 500 F.';
+      h += '<h2>Autre moyen de payer</h2><div class="card">1. Envoie <b>500 F</b> par Mobile Money au <b>' + esc(PAY_NUMBER) + '</b>.<br>2. Envoie la preuve sur WhatsApp avec ton nom de joueur.<br>3. Ton compte est activé rapidement.</div>' +
+        '<a class="btn alt" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/242' + esc(PAY_NUMBER.replace(/^0+/, '0').replace(/\D/g, '')) + '?text=' + encodeURIComponent(msg) + '">Envoyer la preuve sur WhatsApp</a>';
+    }
+    if (!h.includes('data-act="claimPay"')) {
+      h += '<button class="btn" data-act="claimPay">J\'ai payé : activer 24 h tout de suite</button><div class="note">Ton accès complet est confirmé pour 7 jours dès que ton paiement est vérifié. Cette option est disponible une fois par semaine.</div>';
+    }
+    return h;
+  };
+}
   function authScreen() {
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
