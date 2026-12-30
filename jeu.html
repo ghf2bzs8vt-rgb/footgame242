@@ -766,14 +766,13 @@ document.addEventListener('click', async e => {
     if (S.pay && (S.pay.status === 'success' || S.pay.status === 'pending')) return h;
     let form;
     if (S.payReq && S.payReq.sent) {
-      const w = 'Bonjour, j\'ai payé 500 F pour FOOT GAME 242. Joueur : ' + S.user + '. Numéro utilisé : ' + S.payReq.phone + '. ID de transaction : ' + S.payReq.ref + '.';
+      const w = 'Bonjour, j\'ai payé 500 F pour FOOT GAME 242. Joueur : ' + S.user + '. Numéro utilisé : ' + S.payReq.phone + '.';
       form = '<div class="card" style="margin:10px 0"><b>Demande envoyée</b><div class="note">Tu seras activé dès que ton paiement est vérifié. Pour aller plus vite, préviens-nous sur WhatsApp.</div></div>' +
         '<a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/242' + esc(PAY_NUMBER.replace(/^0+/, '0').replace(/\D/g, '')) + '?text=' + encodeURIComponent(w) + '">Prévenir sur WhatsApp</a>';
     } else {
-      form = '<h2>J\'ai envoyé mon paiement</h2><div class="note">Entre le numéro avec lequel tu as payé et l\'identifiant de transaction reçu par SMS. Ton compte passe en illimité pour 7 jours dès que ton paiement est vérifié.</div>' +
+      form = '<h2>J\'ai envoyé mon paiement</h2><div class="note">Entre le numéro avec lequel tu as payé. Ton compte passe en illimité pour 7 jours dès que ton paiement est vérifié.</div>' +
         (S.payReqErr ? '<div class="err">' + esc(S.payReqErr) + '</div>' : '') +
         '<label class="field lg" for="pn">Numéro utilisé pour payer</label><input class="search" id="pn" type="tel" inputmode="tel" maxlength="16" placeholder="exemple : 066123456">' +
-        '<label class="field lg" for="pr">Identifiant de transaction (SMS)</label><input class="search" id="pr" autocapitalize="characters" maxlength="30" placeholder="exemple : MP240101.1234.A12345">' +
         '<button class="btn" data-act="payReq">Envoyer ma demande</button>';
     }
     const back = '<button class="btn alt" data-act="tab" data-tab="home">Retour aux matchs</button>';
@@ -782,9 +781,9 @@ document.addEventListener('click', async e => {
   const baseAdmin3 = V.admin;
   V.admin = function () {
     let h = baseAdmin3();
-    const cl = ((S.adm && S.adm.claims) || []).filter(x => !x.confirmed && !x.rejected && x.pay_ref);
-    const rows = cl.map(x => '<div class="note" style="margin:8px 0;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.1)"><b>' + esc(x.username) + '</b> · a payé avec +' + esc(x.pay_phone) + '<br>ID : <b>' + esc(x.pay_ref) + '</b><br>' + esc(String(x.at || '').slice(0, 16).replace('T', ' ')) + '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn" style="padding:8px 12px" data-act="admOk" data-id="' + esc(x.id) + '">Confirmer 7 jours</button><button class="btn alt" style="padding:8px 12px" data-act="admNo" data-id="' + esc(x.id) + '">Refuser</button></div></div>').join('');
-    const box = '<div class="card" style="margin:10px 0"><b>Paiements à confirmer (' + cl.length + ')</b><div style="margin-top:8px">' + (rows || '<div class="note">Rien à confirmer.</div>') + '<div class="note">Compare le numéro et l\'ID avec le SMS de ton Mobile Money (500 F reçus). Touche Confirmer seulement si tout correspond.</div></div></div>';
+    const cl = ((S.adm && S.adm.claims) || []).filter(x => !x.confirmed && !x.rejected && x.pay_phone);
+    const rows = cl.map(x => '<div class="note" style="margin:8px 0;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.1)"><b>' + esc(x.username) + '</b> · a payé avec +' + esc(x.pay_phone) + '<br>' + esc(String(x.at || '').slice(0, 16).replace('T', ' ')) + '<div style="display:flex;gap:8px;margin-top:6px"><button class="btn" style="padding:8px 12px" data-act="admOk" data-id="' + esc(x.id) + '">Confirmer 7 jours</button><button class="btn alt" style="padding:8px 12px" data-act="admNo" data-id="' + esc(x.id) + '">Refuser</button></div></div>').join('');
+    const box = '<div class="card" style="margin:10px 0"><b>Paiements à confirmer (' + cl.length + ')</b><div style="margin-top:8px">' + (rows || '<div class="note">Rien à confirmer.</div>') + '<div class="note">Vérifie dans ton Mobile Money que ce numéro t\'a envoyé 500 F, puis touche Confirmer.</div></div></div>';
     const a = h.indexOf('<div class="card" style="margin:10px 0"><b>Paiements à confirmer'), z = h.indexOf('<div class="card" style="margin:10px 0"><b>Activer le premium');
     if (a >= 0 && z > a) return h.slice(0, a) + box + h.slice(z);
     return z >= 0 ? h.slice(0, z) + box + h.slice(z) : h + box;
@@ -793,11 +792,11 @@ document.addEventListener('click', async e => {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
   if (a === 'payReq') {
-    const ph = ($('#pn').value || '').trim(), rf = ($('#pr').value || '').trim();
-    const { data, error } = await sb.rpc('request_payment', { p_phone: ph, p_ref: rf });
-    const msgs = { NUMERO: 'Numéro invalide (exemple : 066123456).', REFERENCE: 'Identifiant invalide : 6 à 30 lettres ou chiffres, tel que reçu par SMS.', EN_ATTENTE: 'Tu as déjà une demande en cours de vérification.', TROP: 'Trop de demandes aujourd\'hui. Réessaie demain.', REF_UTILISEE: 'Cet identifiant a déjà été utilisé.', NON_CONNECTE: 'Connecte-toi d\'abord.' };
+    const ph = ($('#pn').value || '').trim();
+    const { data, error } = await sb.rpc('request_payment', { p_phone: ph });
+    const msgs = { NUMERO: 'Numéro invalide (exemple : 066123456).', EN_ATTENTE: 'Tu as déjà une demande en cours de vérification.', TROP: 'Trop de demandes aujourd\'hui. Réessaie demain.', NON_CONNECTE: 'Connecte-toi d\'abord.' };
     if (error) { S.payReqErr = 'Impossible pour le moment. Réessaie.'; render(); return; }
-    if (data === 'OK') { S.payReqErr = ''; S.payReq = { sent: true, phone: ph, ref: rf.toUpperCase().replace(/\s/g, '') }; toast('Demande envoyée'); render(); }
+    if (data === 'OK') { S.payReqErr = ''; S.payReq = { sent: true, phone: ph }; toast('Demande envoyée'); render(); }
     else { S.payReqErr = msgs[data] || 'Impossible pour le moment.'; render(); }
   } else if (a === 'admOk') {
     const { data } = await sb.rpc('admin_confirm_claim', { p_id: Number(b.dataset.id) });
