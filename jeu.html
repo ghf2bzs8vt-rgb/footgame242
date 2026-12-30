@@ -670,6 +670,13 @@ function streakDays() {
     return h.replace('<h2>Matchs du jour</h2>', html + '<h2>Matchs du jour</h2>');
   };
 }
+  /* ===== Message de paiement plus clair (en attendant OpenPay) ===== */
+{
+  const basePay3 = V.pay;
+  V.pay = function () {
+    return basePay3().replace('Le paiement n&#39;a pas abouti. Tu peux réessayer.', 'Le paiement automatique n&#39;est pas encore disponible. Utilise « Autre moyen de payer » plus bas.');
+  };
+}
   function authScreen() {
   const signup = S.mode === 'signup';
   return head + '<h2>' + (signup ? 'Créer mon compte' : 'Me connecter') + '</h2>' +
